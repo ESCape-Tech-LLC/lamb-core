@@ -32,6 +32,10 @@ bumps.
 - `🟢 M` **LMB-02M004**: Minimal changes; preserve formatting, structure, and comments
 - `🟢 M` **LMB-02M005**: No spurious `__init__.py` in empty subdirectories
 - `🟢 M` **LMB-02M006**: Pre-flight check: verify existence → `read` → plan → confirm → `edit`
+- `🟢 M` **LMB-02M007**: MUST use OpenCode native tools (`read`, `edit`, `write`) instead of shell commands for file operations
+- `🟢 M` **LMB-02M008**: Shell commands for file operations (`cat`, `sed`, `echo >`) are FORBIDDEN - use `read`/`edit`/`write` instead
+- `🟢 M` **LMB-02M009**: MUST NOT modify file that was already edited in current session without explicit notification
+- `🟢 M` **LMB-02M010**: MUST inform user before reverting/applying additional changes to already modified file
 
 ---
 
