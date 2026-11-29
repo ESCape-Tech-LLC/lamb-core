@@ -2,7 +2,8 @@
 
 | Number | Title                    | Status   | Date       | Updated    | Closed | Author         |
 |--------|--------------------------|----------|------------|------------|--------|----------------|
-| [AP-001](proposals/AP-001-dpath-value-enhancement.md) | DPath Value Enhancement | Proposed | 2026-11-26 | 2026-11-30 |        | Vladimir Konev |
+| [AP-001](proposals/AP-001-dpath-value-enhancement.md) | DPath Value Enhancement | Proposed | 2026-11-26 | 2026-11-30 |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-002](proposals/AP-002-refactor-lamb-utils.md) | Refactor lamb/utils Module | New | 2026-11-29 | | | Vladimir Konev & Principal Python Framework Architect |
 
 ## Architecture Documents
 
@@ -21,3 +22,24 @@
 - **Rejected** - Reviewed and declined
 - **Deferred** - Postponed for future consideration
 - **Archived** - Moved to archive after implementation
+
+## Working with Architecture Proposals
+
+When creating or working on architecture proposals, follow these rules:
+
+1. **Check the Registry First** - Before creating a new proposal, check `architecture/registry.md` to ensure the proposal number is unique and continuous
+2. **Follow Sequential Numbering** - Assign the next sequential number (AP-XXX) to new proposals
+3. **Update the Registry** - Add new proposals to the registry table with all required information
+4. **Use the Template** - Base new proposals on `architecture/proposals/TEMPLATE.md`
+5. **Maintain Consistent Formatting** - Follow the established format and structure of existing proposals
+6. **Write in English** - All proposals must be written in English for consistency
+7. **Link to Files** - Ensure registry entries correctly link to proposal files
+8. **Assign Appropriate Status** - Start with "New" status and update as the proposal progresses
+9. **Credit Collaborative Work** - If a proposal is created by a human with agent assistance, list both contributors in the Author field (e.g., "John Doe & Principal Python Framework Architect")
+
+### Key Principles for Architecture Agents:
+- Always reference `AGENTS.md` rules, especially LMB-08M001 (Zero breaking changes) and LMB-09S001 (Architecture proposals)
+- Maintain backward compatibility in all proposed changes
+- Follow established patterns in existing proposals
+- Provide clear implementation plans with measurable success metrics
+- Consider impact on existing integrated projects
