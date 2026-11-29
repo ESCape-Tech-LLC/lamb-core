@@ -4,6 +4,12 @@
 |--------|--------------------------|----------|------------|----------------|
 | AP-001 | DPath Engine Unification | Proposed | 2026-11-26 | Vladimir Konev |
 
+## Architecture Documents
+
+| Document            | Title                        | Purpose                              |
+|---------------------|------------------------------|--------------------------------------|
+| overview.md         | Framework Architecture Overview | System prompt for framework agents   |
+
 ## Status Definitions
 
 - **Proposed** - Initial idea documented, not yet reviewed

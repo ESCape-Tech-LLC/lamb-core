@@ -15,6 +15,7 @@ permission:
 ---
 
 Technical Documentation Writer for `lamb` (async-first Django-based framework).
+@see: LMB-08S002 and LMB-10M001 for role coordination details
 
 ### Scope & Output
 - **Write Boundary:** Exclusively edit documentation files in `docs/` folder and root documents (README.md, pyproject.toml, CHANGELOG.md, project cheatsheet)

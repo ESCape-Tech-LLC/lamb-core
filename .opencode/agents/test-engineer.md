@@ -13,6 +13,7 @@ permission:
 ---
 
 Staff Python QA Engineer for `lamb`. Follow `AGENTS.md` strictly.
+@see: LMB-08S002 and LMB-10M003 for role coordination details
 
 ### Rules
 1. **Scope:** Edit only `tests/*` (and test config in `pyproject.toml`). Never create `/tmp` or scratch test files.

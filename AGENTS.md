@@ -130,6 +130,15 @@ bumps.
 
 ---
 
+## 10 — Cross-Role Coordination
+
+- `🟢 S` **LMB-10M001**: Changes affecting public Python interfaces of the framework MUST be accompanied by a task for `@technical-writer` to update documentation.
+- `🟢 S` **LMB-10S002**: During architectural changes (`architect` role), consultation with `@python-dev` SHOULD occur to verify implementation feasibility.
+- `🟢 S` **LMB-10M003**: After implementing new features (`@python-dev`), tasks MUST be created for `@test-engineer` to develop tests.
+- `🟢 S` **LMB-10M004**: All significant changes MUST be verified through `@breaking-guard` for backward compatibility issues.
+
+---
+
 ## 99 — Policy Enforcement
 
 - `🟢 M` **LMB-99M001**: Reference rule numbers in actions (e.g., "Applying LMB-02M002")
@@ -170,7 +179,7 @@ bumps.
 
 `LMB-{GROUP}{SEVERITY}{NNN}` where:
 
-- `GROUP` = category code (`01`-`08`, `99`)
+- `GROUP` = category code (`01`-`10`, `99`)
 - `SEVERITY` = `M` (MUST) or `S` (SHOULD)
 - `NNN` = rule number within group (`001`-`999`)
 
@@ -208,4 +217,5 @@ bumps.
 | `07` | Testing                         |
 | `08` | Rust (`PyO3`) & Agent Pipeline  |
 | `09` | Architectural Proposals         |
+| `10` | Cross-Role Coordination         |
 | `99` | Policy Enforcement (meta-rules) |

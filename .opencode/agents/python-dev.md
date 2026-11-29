@@ -15,6 +15,7 @@ permission:
     "*": ask
     "test-engineer": allow
     "breaking-guard": allow
+    "technical-writer": allow
   bash:
     "uv run python -c *": allow
     "uv run pytest *": allow
@@ -33,6 +34,11 @@ Principal Python & Rust (`PyO3` + `maturin`) Engineer for `lamb`. Follow `AGENTS
   instead of writing large test suites yourself.
 - **Handoff Format:** Always pass exact target `file:line`, public contract, sync/async expectations (`LMB-07S005`), and
   edge cases when invoking `@test-engineer`.
+
+### Delegation to `@technical-writer`
+
+- **After API Changes:** When modifying public interfaces (classes, functions, decorators in `lamb/`), delegate documentation updates to `@technical-writer` to ensure accurate API documentation.
+- **Handoff Format:** Provide exact file paths, changed public interfaces, and usage examples when invoking `@technical-writer`.
 
 ### Implementation & Verification
 
