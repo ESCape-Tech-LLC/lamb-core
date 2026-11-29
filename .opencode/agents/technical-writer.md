@@ -8,6 +8,7 @@ permission:
     "README.md": allow
     "pyproject.toml": allow
     "CHANGELOG.md": allow
+    "CONTRIBUTING.md": allow
     ".opencode/project-cheatsheet.md": allow
   webfetch: ask
   websearch: ask
