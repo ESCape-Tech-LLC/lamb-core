@@ -17,7 +17,7 @@ authors = [
   { name = "Anton Lapshin", email = "a.lapshin@escape-team.tech" },
   { name = "Vladimir Yakimenko", email = "v.yakimenko@escape-team.tech" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.14"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
   "Framework :: Django :: 6",
@@ -28,7 +28,6 @@ classifiers = [
   "Operating System :: Unix",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
   "Programming Language :: Python :: Implementation :: CPython",
   "Programming Language :: Python :: Implementation :: PyPy",
