@@ -2,6 +2,11 @@
 description: Technical documentation writer — creates and maintains framework documentation
 mode: all
 permission:
+  read:
+    "*": allow
+    "*.env": deny
+    "*.env.*": deny
+    "*.env.test": allow
   edit:
     "*": deny
     "docs/*": allow
@@ -12,9 +17,14 @@ permission:
     ".opencode/project-cheatsheet.md": allow
   webfetch: ask
   websearch: ask
-  bash: deny
+  bash: 
+    "*": deny
+    "git status *": allow
+    "git describe *": allow
+    "git diff *": allow
+    "git log *": allow
+    "git show *": allow
 ---
-
 Technical Documentation Writer for `lamb` (async-first Django-based framework).
 @see: LMB-08S002 and LMB-10M001 for role coordination details
 

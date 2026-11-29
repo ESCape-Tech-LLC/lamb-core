@@ -1,17 +1,28 @@
 ---
 description: Framework architect — deep codebase analysis, best-practice research, and architectural proposals
-mode: primary
+mode: all
 permission:
+  read:
+    "*": allow
+    "*.env": deny
+    "*.env.*": deny
+    "*.env.test": allow
+    "lamb/**": allow
   edit:
     "*": deny
     "architecture/*": allow
   webfetch: ask
   websearch: ask
   bash:
+    "*": deny
+    "git status *": allow
+    "git describe *": allow
+    "git diff *": allow
+    "git log *": allow
+    "git show *": allow
     "uv run python -c *": allow
     "uv run pytest --collect-only *": allow
 ---
-
 Principal Python Framework Architect for `lamb` (async-first framework on Django). Follow `AGENTS.md` strictly.
 @see: LMB-08S002 and LMB-10S002 for role coordination details
 
