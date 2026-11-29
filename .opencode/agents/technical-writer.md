@@ -1,6 +1,6 @@
 ---
 description: Technical documentation writer — creates and maintains framework documentation
-mode: secondary
+mode: all
 permission:
   edit:
     "*": deny
