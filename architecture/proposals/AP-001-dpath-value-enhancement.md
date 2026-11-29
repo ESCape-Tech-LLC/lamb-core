@@ -1,4 +1,4 @@
-# DPath Engine Unification Proposal
+# DPath Value Enhancement Proposal
 
 ## Status
 **Proposed** - Not yet implemented
@@ -25,6 +25,18 @@ Unify all dictionary-based path extraction into a single optimized engine.
 - All engines will consistently throw `InvalidBodyStructureError` for missing keys
 - Differentiate between "key missing" (always throws) and "transformation errors" (uses default)
 - Clear separation of concerns in error processing
+
+### Strict Type Conversion
+To address developer feedback about implicit type conversions causing unexpected behavior:
+- Implement strict validation for numeric type conversions
+- Prevent lossy conversions (e.g., float with fractional part to int)
+- Examples of expected behavior:
+  - `{"val": 1}` -> `1` (int)
+  - `{"val": "1"}` -> `1` (int)
+  - `{"val": 1.0}` -> `1` (int)
+  - `{"val": "1.0"}` -> `1` (int)
+  - `{"val": 1.23}` -> Error (lossy conversion)
+  - `{"val": "1.23"}` -> Error (lossy conversion)
 
 ### Configuration Simplification
 - Remove `LAMB_DPATH_DICT_ENGINE` setting
@@ -60,6 +72,10 @@ Unify all dictionary-based path extraction into a single optimized engine.
 2. Redirect all dictionary-based extraction to new engine
 3. Remove old engines and configuration options
 4. Update documentation and examples
+
+## Future Considerations
+- Advanced type conversion techniques for overflow handling (infinity, N/A)
+- Potential support for custom types (Pydantic models, dataclasses) either through req_type parameter or specialized transformers
 
 ## Implementation Plan
 (TBD - Will be detailed when implementation begins)
