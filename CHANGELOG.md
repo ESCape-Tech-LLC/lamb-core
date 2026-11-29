@@ -4,10 +4,10 @@
 
 **AI/Architecture:**
 
-- ai: `agents permissions` - revised; 
-- ai: `common permissions` collected in opncode.json
+- ai: `agents permissions` - revised
 - ai: `changelog skill` - add
-- ai: 4 agents rules (`architect`, `test-engineer`, `python-dev`, `breaking-guard`) - add
+- ai: 5 agents rules (`architect`, `test-engineer`, `python-dev`, `breaking-guard`, `technical-writer`) - add
+- ai: `AGENTS.md` - add initial version
 
 **Refactoring:**
 
@@ -23,7 +23,6 @@
 
 **Tools:**
 
-- tools: `AGENTS.md` - add initial version a
 - tools: `.opencode/agents/` - separate agent roles introduced
 - tools: `tests` - add test infrastructure over `Docker Compose` with health checks and instructions
 
@@ -33,7 +32,6 @@
 
 **Documentation:**
 
-- docs: `AGENTS.md` - refactor with new rule structure and merge test dependencies
 - docs: `LICENSE` - add MIT license file
 - docs: `CHANGELOG` - restore historical entries in `CHANGELOG_OLD.md`
 
