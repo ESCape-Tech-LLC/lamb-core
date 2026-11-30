@@ -68,6 +68,20 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    # Initialize buckets on startup
+    entrypoint: >
+      /bin/sh -c "
+      /usr/bin/docker-entrypoint.sh server /data --console-address :9001 &
+      sleep 5 &&
+      mc alias set local http://localhost:9000 minio minio123 &&
+      mc mb -p local/test-bucket &&
+      mc mb -p local/test-bucket-private &&
+      mc mb -p local/test-bucket-public &&
+      mc anonymous set download local/test-bucket &&
+      mc anonymous set none local/test-bucket-private &&
+      mc anonymous set download local/test-bucket-public &&
+      wait
+      "
 
   # Kafka 3.9 Cluster - ports 39092-39093
   kafka-1:

@@ -84,26 +84,92 @@ LAMB_DB_CONFIG = {
 LAMB_DB_CONTEXT_POOLED_METRICS = True
 LAMB_DB_CONTEXT_POOLED_SETTINGS = True
 
-LAMB_VALKEY_CONFIG = RedisConfig(
-    host=os.environ.get("TEST_VALKEY_HOST", "localhost"),
-    port=int(os.environ.get("TEST_VALKEY_PORT", "36379")),
-    password=os.environ.get("TEST_VALKEY_PASSWORD"),
-    default_db=int(os.environ.get("TEST_VALKEY_DB", "0")),
-    mode=Mode.GENERIC,
-)
+LAMB_VALKEY_CONFIG = {
+    # Primary cache (standalone)
+    "a-cache": RedisConfig(
+        host=os.environ.get("TEST_VALKEY_HOST", "localhost"),
+        port=int(os.environ.get("TEST_VALKEY_PORT", "36379")),
+        password=os.environ.get("TEST_VALKEY_PASSWORD", "testpass123"),
+        default_db=int(os.environ.get("TEST_VALKEY_DB", "0")),
+        mode=Mode.GENERIC,
+    ),
+    # Celery broker (standalone)
+    "c-broker": RedisConfig(
+        host=os.environ.get("TEST_VALKEY_HOST", "localhost"),
+        port=int(os.environ.get("TEST_VALKEY_PORT", "36379")),
+        password=os.environ.get("TEST_VALKEY_PASSWORD", "testpass123"),
+        default_db=int(os.environ.get("TEST_VALKEY_DB", "1")),
+        mode=Mode.GENERIC,
+    ),
+    # Celery result backend (standalone)
+    "c-result": RedisConfig(
+        host=os.environ.get("TEST_VALKEY_HOST", "localhost"),
+        port=int(os.environ.get("TEST_VALKEY_PORT", "36379")),
+        password=os.environ.get("TEST_VALKEY_PASSWORD", "testpass123"),
+        default_db=int(os.environ.get("TEST_VALKEY_DB", "2")),
+        mode=Mode.GENERIC,
+    ),
+    # Sentinel mode
+    "sentinel": RedisConfig(
+        host="localhost",
+        port=int(os.environ.get("TEST_VALKEY_SENTINEL_PORT", "36382")),
+        password=os.environ.get("TEST_VALKEY_PASSWORD", "testpass123"),
+        mode=Mode.SENTINEL,
+        sentinel_service_name=os.environ.get("TEST_VALKEY_SENTINEL_MASTER", "mymaster"),
+        default_db=3,
+    ),
+    # Cluster mode (3 nodes) - CLUSTER_101 is the internal name
+    "cluster": RedisConfig(
+        host="localhost",
+        port=int(os.environ.get("TEST_VALKEY_CLUSTER_PORT", "36390")),
+        password=os.environ.get("TEST_VALKEY_PASSWORD", "testpass123"),
+        mode=Mode.CLUSTER_101,
+        default_db=0,  # Cluster doesn't use DB selection
+    ),
+}
 
-LAMB_KAFKA_CONFIG = KafkaConfig(
-    bootstrap_servers=os.environ.get("TEST_KAFKA_BOOTSTRAP_SERVERS", "localhost:39092,localhost:39093").split(","),
-    security_protocol="PLAINTEXT",
-)
+LAMB_KAFKA_CONFIG = {
+    # Primary data topic
+    "a-data": KafkaConfig(
+        bootstrap_servers=os.environ.get("TEST_KAFKA_BOOTSTRAP_SERVERS", "localhost:39092,localhost:39093").split(","),
+        security_protocol="PLAINTEXT",
+    ),
+    # DMZ topic with auth
+    "a-dmz": KafkaConfig(
+        bootstrap_servers=os.environ.get("TEST_KAFKA_BOOTSTRAP_SERVERS", "localhost:39092,localhost:39093").split(","),
+        security_protocol="SASL_SSL",
+        sasl_mechanism="PLAIN",
+        sasl_plain_username=os.environ.get("TEST_KAFKA_USERNAME", "test"),
+        sasl_plain_password=os.environ.get("TEST_KAFKA_PASSWORD", "test"),
+    ),
+}
 
-LAMB_S3_CONFIG = S3BucketConfig(
-    endpoint_url=os.environ.get("TEST_S3_ENDPOINT", "http://localhost:39000"),
-    access_key=os.environ.get("TEST_S3_ACCESS_KEY", "minio"),
-    secret_key=os.environ.get("TEST_S3_SECRET_KEY", "minio123"),
-    region_name=os.environ.get("TEST_S3_REGION", "us-east-1"),
-    bucket_name=os.environ.get("TEST_S3_BUCKET", "test-bucket"),
-)
+LAMB_S3_CONFIG = {
+    # Test bucket (private)
+    "test-bucket": S3BucketConfig(
+        endpoint_url=os.environ.get("TEST_S3_ENDPOINT", "http://localhost:39000"),
+        access_key=os.environ.get("TEST_S3_ACCESS_KEY", "minio"),
+        secret_key=os.environ.get("TEST_S3_SECRET_KEY", "minio123"),
+        region_name=os.environ.get("TEST_S3_REGION", "us-east-1"),
+        bucket_name=os.environ.get("TEST_S3_BUCKET", "test-bucket"),
+    ),
+    # Private bucket
+    "test-bucket-private": S3BucketConfig(
+        endpoint_url=os.environ.get("TEST_S3_ENDPOINT", "http://localhost:39000"),
+        access_key=os.environ.get("TEST_S3_ACCESS_KEY", "minio"),
+        secret_key=os.environ.get("TEST_S3_SECRET_KEY", "minio123"),
+        region_name=os.environ.get("TEST_S3_REGION", "us-east-1"),
+        bucket_name=os.environ.get("TEST_S3_BUCKET_PRIVATE", "test-bucket-private"),
+    ),
+    # Public bucket (for testing public URL generation)
+    "test-bucket-public": S3BucketConfig(
+        endpoint_url=os.environ.get("TEST_S3_ENDPOINT", "http://localhost:39000"),
+        access_key=os.environ.get("TEST_S3_ACCESS_KEY", "minio"),
+        secret_key=os.environ.get("TEST_S3_SECRET_KEY", "minio123"),
+        region_name=os.environ.get("TEST_S3_REGION", "us-east-1"),
+        bucket_name=os.environ.get("TEST_S3_BUCKET_PUBLIC", "test-bucket-public"),
+    ),
+}
 
 LOGGING = {
     "version": 1,

@@ -131,8 +131,17 @@ echo ""
 echo "🪣 Initializing MinIO buckets..."
 docker compose -f "$COMPOSE_FILE" exec -T minio mc mb -p local/test-bucket 2>/dev/null || true
 docker compose -f "$COMPOSE_FILE" exec -T minio mc mb -p local/test-bucket-private 2>/dev/null || true
+docker compose -f "$COMPOSE_FILE" exec -T minio mc mb -p local/test-bucket-public 2>/dev/null || true
+
+# Set bucket policies
 docker compose -f "$COMPOSE_FILE" exec -T minio mc anonymous set download local/test-bucket 2>/dev/null || true
-echo "✅ MinIO buckets created"
+docker compose -f "$COMPOSE_FILE" exec -T minio mc anonymous set none local/test-bucket-private 2>/dev/null || true
+docker compose -f "$COMPOSE_FILE" exec -T minio mc anonymous set download local/test-bucket-public 2>/dev/null || true
+
+echo "✅ MinIO buckets created:"
+echo "   - test-bucket (public read)"
+echo "   - test-bucket-private (private)"
+echo "   - test-bucket-public (public read)"
 echo ""
 
 # Create test topics in Kafka (optional)
