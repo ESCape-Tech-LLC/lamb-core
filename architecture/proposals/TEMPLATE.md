@@ -1,64 +1,189 @@
 # AP-XXX: Brief Proposal Title
 
-## Status
-New
+> **Target Version: vX.Y** — Specify the target version (e.g., v3.x for backward-compatible, v4.0 for breaking changes)
 
-## Annotation
-Brief description of the proposal essence
+## Table of Contents
 
-## Problem
-Description of the problem the proposal solves
+- [A. Status & Annotation](#a-status--annotation)
+- [B. Problem](#b-problem)
+- [C. Implementation Requirements](#c-implementation-requirements)
+- [D. Solution Overview](#d-solution-overview)
+- [E. Benefits & Drawbacks](#e-benefits--drawbacks)
+- [F. Decisions Required](#f-decisions-required)
+- [G. Implementation & Release Strategy](#g-implementation--release-strategy)
+- [H. Success Metrics](#h-success-metrics)
+- [I. Decision Points Summary](#i-decision-points-summary)
+- [J. Related Tasks](#j-related-tasks)
+- [K. Owner & Dates](#k-owner--dates)
+- [Appendix A: ...](#appendix-a-)
 
-## Solution
-Detailed description of the proposed solution
+---
 
-### Implementation Approach
-General approach to implementation
+## A. Status & Annotation
 
-### Classification Criteria (if applicable)
-Rules for classifying elements
+### A.1 Status
+**New** | **Draft** | **In Review** | **Approved** | **Implemented** | **Rejected**
 
-### Backward Compatibility Approach (if applicable)
-How compatibility with existing code will be ensured
+### A.2 Target Version
+**lamb vX.Y** — Specify version and whether it's MAJOR/MINOR/PATCH
 
-## Benefits
-List of benefits of the proposed solution
+### A.3 Annotation
+Brief description of the proposal essence (2-3 sentences)
 
-## Drawbacks
-List of potential drawbacks or risks
+---
 
-## Implementation Options
+## B. Problem
 
-### Option 1: Option Name
-Description of the first option
+Description of the problem the proposal solves. Include:
+- Current state and its issues
+- Impact on developers/users
+- Code references (file:line) where applicable
 
-### Option 2: Option Name
-Description of the second option
+---
 
-## Implementation Plan
+## C. Implementation Requirements
 
-### Phase 1: Phase Name
-Description of the first phase
+All changes must meet the following requirements:
+- Testing according to `LMB-05S001` and `LMB-07S005`
+- New modules must have full test coverage
+- Preservation of public interfaces according to `LMB-08M001` (except documented breaking changes)
+- CHANGELOG documentation according to `LMB-03M001`
+- Characterization tests before refactoring (per `🔴 LMB-08M002`)
 
-### Phase 2: Phase Name
-Description of the second phase
+---
 
-> **Flexibility Note:** Structure may be adjusted during implementation for optimal organization.
+## D. Solution Overview
 
-## Implementation Requirements
-Requirements that the implementation must meet
+Detailed description of the proposed solution.
 
-## Success Metrics
-Criteria by which the success of implementation can be evaluated
+### D.1 [Component/Feature Name]
 
-## Related Tasks
-Tasks that need to be completed as part of the implementation
+Description of the first component or feature.
 
-## Decision Points
-Key decisions that need to be made during implementation
+### D.2 [Component/Feature Name]
 
-## Owner
-Principal Python Framework Architect
+Description of the second component or feature.
 
-## Creation Date
-Date in format "DD Month YYYY"
+### D.3 [Additional Components]
+
+Add more subsections as needed.
+
+---
+
+## E. Benefits & Drawbacks
+
+### E.1 Benefits
+
+| Benefit | Impact |
+|---------|--------|
+| **Benefit 1** | Description of impact |
+| **Benefit 2** | Description of impact |
+
+### E.2 Drawbacks
+
+| Drawback | Mitigation |
+|----------|------------|
+| **Drawback 1** | How to mitigate |
+| **Drawback 2** | How to mitigate |
+
+---
+
+## F. Decisions Required
+
+This section contains all decisions requiring stakeholder approval before implementation.
+
+**For proposals with open decisions:** Use the format below with options and recommendations.
+
+**For proposals with approved decisions:** List each decision with its final outcome.
+
+### F.1 [Decision Topic 1]
+
+**Decision #X:** Brief description of what needs to be decided.
+
+| Option | Behavior | Pros | Cons |
+|--------|----------|------|------|
+| **A** | Description | Pros | Cons |
+| **B** | Description | Pros | Cons |
+
+**Recommendation:** Preferred option with rationale.
+
+### F.2 [Decision Topic 2]
+
+Additional decisions as needed.
+
+---
+
+## G. Implementation & Release Strategy
+
+### G.1 Release Strategy
+
+> **Version Strategy** — Describe whether this is a gradual migration or clean break.
+
+| Aspect | Approach |
+|--------|----------|
+| **Version** | vX.Y → vX.Z (MINOR/PATCH) or v3.x → v4.0 (MAJOR) |
+| **Deprecation** | Deprecation cycle or immediate removal |
+| **Migration** | Documentation-driven, automated tools, or manual |
+
+**Rationale:** Why this approach was chosen.
+
+### G.2 Documentation Strategy
+
+Documentation will include:
+1. **Migration Guide** — Before/After examples
+2. **API Documentation** — Updated for new version
+3. **Code Examples** — Usage patterns
+
+### G.3 Implementation Checklist
+
+- [ ] Task 1
+- [ ] Task 2
+- [ ] Task 3
+
+---
+
+## H. Success Metrics
+
+- [ ] Metric 1 (quantifiable)
+- [ ] Metric 2 (quantifiable)
+- [ ] Metric 3 (quantifiable)
+
+---
+
+## I. Decision Points Summary
+
+| # | Question | Decision | Status |
+|---|----------|----------|--------|
+| 1 | Question 1? | **Decision** | ✅ Approved / ⏳ TBD |
+| 2 | Question 2? | **Decision** | ✅ Approved / ⏳ TBD |
+
+---
+
+## J. Related Tasks
+
+- [ ] Task 1
+- [ ] Task 2
+- [ ] Task for @role: Description
+
+---
+
+## K. Owner & Dates
+
+### K.1 Owner
+Principal Python Framework Architect & [Co-authors]
+
+### K.2 Creation Date
+DD Month YYYY
+
+### K.3 Last Updated
+DD Month YYYY
+
+---
+
+## Appendix A: [Title]
+
+Additional supporting material, examples, or detailed analysis.
+
+### A.1 [Subsection]
+
+Content as needed.

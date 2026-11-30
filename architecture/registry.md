@@ -1,9 +1,12 @@
 # Architecture Proposals Registry
 
-| Number                                                | Title                      | Status   | Date       | Updated    | Closed | Author                                                |
-|-------------------------------------------------------|----------------------------|----------|------------|------------|--------|-------------------------------------------------------|
-| [AP-001](proposals/AP-001-dpath-value-enhancement.md) | DPath Value Enhancement    | Proposed | 2026-11-26 | 2026-11-30 |        | Vladimir Konev & Principal Python Framework Architect |
-| [AP-002](proposals/AP-002-refactor-lamb-utils.md)     | Refactor lamb/utils Module | New      | 2026-11-29 |            |        | Vladimir Konev & Principal Python Framework Architect |
+| Number                                                | Title                      | Target Version | Status   | Date       | Updated    | Closed | Author                                                |
+|-------------------------------------------------------|----------------------------|----------------|----------|------------|------------|--------|-------------------------------------------------------|
+| [AP-001](proposals/AP-001-dpath-value-enhancement.md) | DPath Value Enhancement    | v4.0           | In Review | 2026-11-26 | 2026-11-30 |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-002](proposals/AP-002-refactor-lamb-utils.md)     | Refactor lamb/utils Module | v3.x           | In Review | 2026-11-29 | 2026-11-30 |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-003](proposals/AP-003-rust-pyo3-integration.md)   | Rust (PyO3) Integration    | v4.0           | Draft    | 2026-11-30 |            |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-004](proposals/AP-004-unify-transformers-validators.md) | Unify Transformers & Validators | v4.0    | Draft    | 2026-11-30 |            |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-005](proposals/AP-005-pydantic-dpath-integration.md) | Pydantic Model Support  | v4.0           | Draft    | 2026-11-30 |            |        | Vladimir Konev & Principal Python Framework Architect |
 
 ## Architecture Documents
 
