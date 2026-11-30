@@ -568,7 +568,7 @@ from django.utils.deprecation import MiddlewareMixin
 logger = logging.getLogger(__name__)
 
 
-class ChatttiExecutionTimeMiddleware(MiddlewareMixin):
+class MyProjectExecutionTimeMiddleware(MiddlewareMixin):
     """Track request execution time and store in response headers"""
 
     def process_request(self, request):
@@ -630,7 +630,7 @@ LAMB_EXECUTION_TIME_LOG_TOTAL_LEVEL = logging.INFO
 from django.utils.deprecation import MiddlewareMixin
 
 
-class ChatttiAppLocaleMiddleware(MiddlewareMixin):
+class MyProjectAppLocaleMiddleware(MiddlewareMixin):
     """Detect app locale from request headers"""
 
     def process_request(self, request):
