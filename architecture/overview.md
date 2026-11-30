@@ -319,11 +319,15 @@ Focus on structural relationships:
 
 ### 11.2 Test Engineers (`@test-engineer`)
 
-Understand testing boundaries:
-- Unit test isolation strategies
-- Integration test service mocking
-- Characterization test requirements for refactoring
-- Performance and load testing approaches
+Understand testing boundaries with deep implementation analysis:
+- Read and integrate TESTING.md guidelines before test creation
+- Analyze implementation logic to understand expected vs actual behavior
+- Unit test isolation strategies with realistic test data
+- Integration test service mocking with proper fixture setup
+- Characterization test requirements for refactoring with edge case coverage
+- Performance and load testing approaches with diagnostic focus
+- Treat tests as specifications of behavior, not just validation tools
+- Ensure failing tests provide actionable diagnostic information
 
 ### 11.3 Python Developers (`@python-dev`)
 
