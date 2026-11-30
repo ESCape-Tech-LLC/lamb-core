@@ -11,6 +11,8 @@ permission:
     "*": deny
     "tests/*": allow
     "pyproject.toml": ask
+    "scripts/*": allow
+    "docker-compose.test.yml": allow
   bash:
     "*": deny
     "git status *": allow
