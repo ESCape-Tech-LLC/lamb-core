@@ -4,9 +4,26 @@ Utilities for validating and transforming input data. Validators ensure data mee
 
 In real-world applications, you'll often need to validate user inputs (checking if an email is properly formatted, ensuring a string isn't too long) and transform data (converting string representations to proper types, parsing dates). These utilities provide a consistent way to handle such operations throughout your application.
 
-## Future Unification
+## Module Structure
 
-In upcoming versions, the distinction between validators and transformers will be unified into a single consistent interface. Both will follow the same pattern and conventions, simplifying usage and reducing cognitive overhead when working with data processing pipelines.
+**Validators** (`lamb.utils.validators`):
+- Validate and normalize input values
+- Raise exceptions on invalid data
+- Examples: `validate_email`, `validate_length`, `validate_range`
+
+**Transformers** (`lamb.utils.transformers`):
+- Convert values between types/representations
+- Return transformed values or raise exceptions
+- Examples: `transform_boolean`, `transform_uuid`, `transform_datetime_*`
+
+> ⚠️ **v4 Notice:** In Lamb v4, validators and transformers will be unified into a single consistent interface with standardized signatures and behavior.
+
+## Related Utilities
+
+- **[Filters](collections.md#filters)** — Query filtering with `response_filtered()`
+- **[dpath](dpath.md)** — Safe nested dictionary access with validation support
+
+---
 
 ## Validators
 
@@ -206,6 +223,3 @@ def transform_percentage(value: str | float) -> float:
 
     return value / 100 if value > 1 else value  # Handle both 0-100 and 0-1 formats
 ```
-
-
-

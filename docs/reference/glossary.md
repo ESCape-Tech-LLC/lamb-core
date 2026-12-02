@@ -4,6 +4,15 @@ Key terms and concepts used in the Lamb framework.
 
 ## Core Concepts
 
+### AppBase
+Custom SQLAlchemy declarative base class that combines mixins (TimeMarksMixinTZ, ResponseEncodableMixin) for all application models.
+
+### DeclarativeBase
+SQLAlchemy 2.0 declarative base class used as foundation for model definitions.
+
+### TimeMarksMixinTZ
+Mixin that adds automatic `time_created` and `time_updated` timestamp columns with timezone support to models.
+
 ### xray
 Distributed tracing identifier used to track requests across services. Generated automatically for each incoming request and included in log messages.
 
@@ -41,6 +50,15 @@ Middleware that automatically serializes response objects to JSON. Handles conve
 
 ## Services
 
+### LAMB_REDIS_CONFIG
+Settings dictionary containing named Redis/Valkey configurations. Each key identifies a connection profile with mode (GENERIC, SENTINEL, CLUSTER_101).
+
+### LAMB_KAFKA_CONFIG
+Settings dictionary containing named Kafka configurations. Each configuration includes bootstrap servers, security protocol, and SASL credentials.
+
+### LAMB_S3_CONFIG
+Settings dictionary containing named S3 bucket configurations. Each configuration includes bucket name, credentials, endpoint URL, and optional signature host.
+
 ### RedisConfig
 Configuration class for Redis connections. Supports standalone, Sentinel, and Cluster modes with various authentication options.
 
@@ -71,3 +89,12 @@ Pattern for managing shared resources (S3 clients, aiohttp sessions, etc.) acros
 
 ### Device Info
 Structured information about the client device extracted from HTTP headers, including platform, OS version, locale, and app details.
+
+### FastStream Dialect
+Configuration option (`ESI_B_FASTSTREAM_DIALECT`) that selects Kafka engine: `confluent` (librdkafka, production) or `aiokafka` (pure Python, development).
+
+### ResponseEncodableMixin
+Mixin that implements `ResponseConformProtocol` for automatic JSON serialization of model instances.
+
+### ResponseConformProtocol
+Protocol that defines `response_attributes()` and `response_encode()` methods for JSON serialization.

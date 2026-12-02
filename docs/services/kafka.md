@@ -2,15 +2,87 @@
 
 Lamb supports Apache Kafka for event streaming and messaging with multiple security protocols and SASL authentication mechanisms.
 
-Before using Kafka functionality, you need to install the appropriate dependencies:
+## Engine Support
+
+Lamb integrates with Kafka through the `faststream` library, which supports two Kafka client implementations. Both are production-ready with different trade-offs:
+
+| Engine | Package | Use Case |
+|--------|---------|----------|
+| **Confluent Kafka** | `faststream[confluent]` | Production (librdkafka C library, best performance, full feature set) |
+| **AIOKafka** | `faststream[kafka]` | Production/Development (pure Python, easier deployment, async-native) |
+
+**Install dependencies:**
 
 ```bash
-# For Confluent Kafka (recommended for production)
+# For Confluent Kafka (recommended for high-load production)
 pip install faststream[confluent]
 
-# For AIOKafka (alternative implementation)
+# For AIOKafka (pure Python, easier CI/CD)
 pip install faststream[kafka]
 ```
+
+**Select engine in settings:**
+
+```python
+# settings.py
+ESI_B_FASTSTREAM_DIALECT = "confluent"  # or "aiokafka"
+```
+
+### Engine Comparison
+
+**Confluent Kafka (`faststream[confluent]`):**
+
+✅ **Advantages:**
+- Based on **librdkafka** C library — battle-tested in production at scale
+- Best performance and throughput
+- Full Kafka feature support (transactions, idempotent producers, etc.)
+- Better compression algorithms
+- More mature error handling and retry logic
+
+❌ **Trade-offs:**
+- Requires compilation of C extensions during installation
+- Larger deployment footprint (librdkafka dependency)
+- More complex CI/CD setup
+
+**Recommended for:**
+- High-throughput production systems
+- Complex Kafka topologies with transactions
+- Environments where performance is critical
+
+---
+
+**AIOKafka (`faststream[kafka]`):**
+
+✅ **Advantages:**
+- **Pure Python** — no compilation required, easier deployment
+- **Async-native** — built on asyncio, better integration with async code
+- Simpler CI/CD pipeline (no native dependencies)
+- Easier to debug and extend
+
+❌ **Trade-offs:**
+- Slightly lower throughput compared to librdkafka
+- Some advanced Kafka features may have limited support
+- Compression algorithms implemented in Python
+
+**Recommended for:**
+- Development and testing environments
+- Medium-load production systems
+- Teams prioritizing deployment simplicity
+- Pure Python deployment requirements (e.g., serverless, containers)
+
+---
+
+### When to Choose Which
+
+| Scenario | Recommended Engine |
+|----------|-------------------|
+| **High-throughput production** (>10K msg/sec) | Confluent Kafka |
+| **Standard production** (<10K msg/sec) | Either (AIOKafka for simplicity) |
+| **Development/Testing** | AIOKafka (easier setup) |
+| **Kafka transactions required** | Confluent Kafka |
+| **Pure Python deployment** | AIOKafka |
+| **Complex compression needs** | Confluent Kafka |
+| **Async-first architecture** | AIOKafka (native async) |
 
 ---
 
@@ -222,22 +294,9 @@ LAMB_KAFKA_CONFIG = {
 
 ## Usage
 
-Lamb integrates with Kafka through the `faststream` library, supporting two Kafka client implementations:
+This section demonstrates how to set up Kafka producers and consumers using the configured connections.
 
-1. **Confluent Kafka** (`faststream[confluent]`) - Based on librdkafka C library, recommended for production
-2. **AIOKafka** (`faststream[kafka]`) - Pure Python implementation, good for development
-
-Before using Kafka functionality, ensure you have installed the required dependencies:
-
-```bash
-# For Confluent Kafka (recommended for production)
-pip install faststream[confluent]
-
-# For AIOKafka (alternative implementation)
-pip install faststream[kafka]
-```
-
-Here's how to set up producers and consumers:
+See [Engine Support](#engine-support) above for detailed comparison of Confluent Kafka vs AIOKafka.
 
 ### Producer Setup
 

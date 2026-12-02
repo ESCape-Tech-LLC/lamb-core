@@ -122,19 +122,84 @@ All Lamb settings are configured in your Django `settings.py`.
 
 | Setting Name | Purpose | Default Value | Example Usage |
 |--------------|---------|---------------|---------------|
-| `DB_PORT` | Default database port | `None` | `5432` |
-| `DB_SESSION_OPTS` | Session options | `None` | `{"expire_on_commit": False}` |
+| `LAMB_DB_CONFIG` | **Required.** Dictionary of database configurations with sync/async drivers, connection options, and pool settings | `{}` | See [Database Configuration](../services/database.md) |
+| `DB_PORT` | Default database port (legacy, use `LAMB_DB_CONFIG`) | `None` | `5432` |
+| `DB_SESSION_OPTS` | Session options (legacy, use `LAMB_DB_CONFIG`) | `None` | `{"expire_on_commit": False}` |
 | `LAMB_DB_CONTEXT_POOLED_METRICS` | Enable connection pool metrics | `False` | `True` |
 | `LAMB_DB_CONTEXT_POOLED_SETTINGS` | Enable pooled settings | `False` | `True` |
+
+**Example `LAMB_DB_CONFIG` (Best Practice):**
+
+```python
+# settings.py
+import os
+from functools import partial
+
+
+def _connect_options(cfg, sync: bool, pooled: bool, target_session_attrs: str | None = None):
+    """Configure connection options based on session type."""
+    if cfg.get("multi_host") and target_session_attrs is not None:
+        return {"target_session_attrs": target_session_attrs}
+    return {}
+
+
+LAMB_DB_CONFIG = {
+    "default": {
+        "driver": "postgresql+psycopg",
+        "async_driver": "postgresql+psycopg",
+        "host": os.getenv("DB_HOST", "localhost"),
+        "port": int(os.getenv("DB_PORT", "5432")),
+        "db_name": os.getenv("DB_NAME", "app_db"),
+        "username": os.getenv("DB_USER", "app_user"),
+        "password": os.getenv("DB_PASSWORD", ""),
+        "connect_options": partial(_connect_options, target_session_attrs="read-write"),
+        "aconnect_options": partial(_connect_options, target_session_attrs="read-write"),
+    },
+    "replica": {
+        "driver": "postgresql+psycopg",
+        "async_driver": "postgresql+psycopg",
+        "host": os.getenv("DB_REPLICA_HOST", os.getenv("DB_HOST")),
+        "port": int(os.getenv("DB_REPLICA_PORT", "5432")),
+        "db_name": os.getenv("DB_NAME", "app_db"),
+        "username": os.getenv("DB_REPLICA_USER", os.getenv("DB_USER")),
+        "password": os.getenv("DB_REPLICA_PASSWORD", os.getenv("DB_PASSWORD")),
+        "connect_options": partial(_connect_options, target_session_attrs="prefer-standby"),
+        "aconnect_options": partial(_connect_options, target_session_attrs="prefer-standby"),
+    },
+}
+
+LAMB_DB_CONTEXT_POOLED_METRICS = True
+LAMB_DB_CONTEXT_POOLED_SETTINGS = True
+```
 
 ## External Service Settings
 
 | Setting Name | Purpose | Default Value | Example Usage |
 |--------------|---------|---------------|---------------|
 | `LAMB_REDIS_URL` | Default Redis URL for simple configurations | `"redis://localhost:6379/0"` | `"redis://redis:6379/0"` |
+| `LAMB_REDIS_CONFIG` | **Recommended.** Dictionary of Redis/Valkey configurations with mode support (standalone, sentinel, cluster) | `{}` | See [Redis Configuration](../services/redis.md) |
+| `LAMB_KAFKA_CONFIG` | Dictionary of Kafka configurations with security protocol support | `{}` | See [Kafka Configuration](../services/kafka.md) |
+| `LAMB_S3_CONFIG` | Dictionary of S3 bucket configurations | `{}` | See [S3 Configuration](../services/s3.md) |
 | `LAMB_BROKER_URL` | Celery broker URL | `"amqp://guest:guest@localhost:5672//"` | `"redis://redis:6379/1"` |
 | `LAMB_BROKER_RESULT_URL` | Celery result backend URL | `"redis://localhost:6379/1"` | `"redis://redis:6379/2"` |
+| `LAMB_BROKER_TRANSPORT_OPTIONS` | Celery broker transport options (e.g., Sentinel master name) | `{}` | `{"master_name": "mymaster"}` |
+| `LAMB_BROKER_RESULT_TRANSPORT_OPTIONS` | Celery result backend transport options | `{}` | `{}` |
 | `LAMB_CARD_TYPE_PARSER` | Card type parser for acquiring | `"lamb.acquiring.rbs._default_card_type_parser"` | `"myapp.parsers.card_type_parser"` |
+
+**Example Celery Transport Options:**
+
+```python
+# settings.py
+# For Redis Sentinel as Celery broker
+LAMB_BROKER_URL = "sentinel://sentinel1:26379;sentinel2:26379;sentinel3:26379/1"
+LAMB_BROKER_TRANSPORT_OPTIONS = {
+    "master_name": "mymaster",
+    "sentinel_kwargs": {"password": "sentinel_password"},
+}
+
+LAMB_BROKER_RESULT_URL = "redis://redis:6379/2"
+LAMB_BROKER_RESULT_TRANSPORT_OPTIONS = {}
+```
 
 ## Development Settings
 

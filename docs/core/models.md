@@ -1,5 +1,3 @@
-from sqlalchemy.ext.hybrid import hybrid_property
-
 # Models
 
 ## Introduction
@@ -62,24 +60,9 @@ class User(AppBase):
 
 ## JSON Serialization
 
-### Protocol
+Lamb provides automatic JSON serialization for models via `ResponseEncodableMixin`. For detailed documentation, see [JSON Encoding](../reference/json-encoding.md).
 
-Lamb uses `ResponseEncodableMixin` which implements `ResponseConformProtocol`:
-
-```python
-@runtime_checkable
-class ResponseConformProtocol(Protocol):
-    @classmethod
-    def response_attributes(cls) -> list[Any] | None:
-        pass
-
-    def response_encode(self, request: LambRequest | None = None) -> Any:
-        pass
-```
-
-### Default Serialization
-
-For SQLAlchemy declarative models, serialization is automatic:
+### Quick Example
 
 ```python
 class User(AppBase):
@@ -91,27 +74,19 @@ class User(AppBase):
 
 
 user = User(user_id=1, name="Alice", email="alice@example.com")
-# JSON response:
+# JSON response (auto-serialized by middleware):
 # {
 #   "user_id": 1,
 #   "name": "Alice",
 #   "email": "alice@example.com",
-#   "time_created": 1704067200,  # transformed by LAMB_RESPONSE_DATETIME_TRANSFORMER
+#   "time_created": 1704067200,
 #   "time_updated": 1704067200
 # }
 ```
 
-### What Gets Serialized
-
-By default, the following are included:
-
-- **Columns**: All `mapped_column()` fields
-- **Synonyms**: `ins.mapper.synonyms`
-- **Hybrid properties**: `@hybrid_property` decorated methods
-
 ### Custom Field Selection
 
-Override `response_attributes()` to control which fields are serialized:
+Override `response_attributes()` to exclude sensitive fields:
 
 ```python
 class User(AppBase):
@@ -125,41 +100,6 @@ class User(AppBase):
     def response_attributes(cls) -> list[Any]:
         return ["user_id", "name", "email"]  # exclude password_hash
 ```
-
-Or use descriptors:
-
-```python
-from sqlalchemy.orm import column_property
-
-
-class User(AppBase):
-    __tablename__ = "app_users"
-    user_id: Mapped[int_i] = mapped_column(primary_key=True)
-    first_name: Mapped[str_v] = mapped_column()
-    last_name: Mapped[str_v] = mapped_column()
-
-    @hybrid_property
-    def full_name(self) -> str:
-        return f"{self.first_name} {self.last_name}"
-
-    @classmethod
-    def response_attributes(cls) -> list[Any]:
-        return [cls.time_created, cls.time_updated, cls.user_id, cls.first_name, cls.last_name, cls.full_name]
-```
-
-### Type Transformers
-
-The `JsonEncoder` handles special types:
-
-| Type | Transformer |
-|------|-------------|
-| `datetime` | `LAMB_RESPONSE_DATETIME_TRANSFORMER` (default: seconds int) |
-| `date` | `LAMB_RESPONSE_DATE_FORMAT` (default: `%Y-%m-%d`) |
-| `Decimal` | `float()` |
-| `UUID` | `str()` |
-| `set` | `list()` |
-| `PhoneNumber` | E.164 format |
-| `dataclass` | `dataclasses.asdict()` |
 
 ### Important: Serialize-Only
 
@@ -229,8 +169,6 @@ connection.setup(
 ---
 
 ## Usage in Views
-
-[//]: # (# TODO: add description of multidb connections)
 
 ```python
 from lamb.rest.views import RestView

@@ -1,8 +1,31 @@
 # Filters, Sorting, Pagination
 
+Utilities for filtering, sorting, and paginating SQLAlchemy query results with support for query parameter parsing and validation.
+
+## Related Utilities
+
+- **[Validators & Transformers](validators_transformers.md)** — Input validation and type conversion
+- **[dpath](dpath.md)** — Safe nested dictionary access
+
+---
+
 ## Filters
 
-Apply filters to SQLAlchemy queries.
+Apply filters to SQLAlchemy queries using `lamb.utils.filters`.
+
+**Available filter classes:**
+
+| Filter | Purpose | Example |
+|--------|---------|---------|
+| `ColumnValueFilter` | Exact match, ranges | `status=active`, `age.min=18` |
+| `ColumnBooleanFilter` | Boolean field | `is_active=true` |
+| `EnumFilter` | Enum with auto-transform | `status=active` |
+| `DateFilter` | Date field | `created_date=2024-01-15` |
+| `DatetimeFilter` | Datetime field | `created_at=2024-01-15T10:30:00Z` |
+| `JsonDataFilter` | JSONB field | `metadata.role==admin` |
+| `PostgresqlFastTextSearchFilter` | Full-text search | `q=hello%20world` |
+
+**See [Filters API Reference](#filters-api-reference) below for detailed documentation.**
 
 ```python
 from functools import partial
@@ -597,3 +620,152 @@ result = await a_response_paginated(
 | **Priority first** | `is_primary{desc},id{asc}` | Primary items first    |
 | **Alphabetical**   | `title{asc},id{asc}`       | Lists, directories     |
 | **Stable sort**    | `field{desc},pk{asc}`      | Deterministic ordering |
+
+---
+
+## Filters API Reference
+
+Detailed documentation for filter classes from `lamb.utils.filters`.
+
+### Filter Base Class
+
+```python
+class Filter:
+    """Abstract filter for model query"""
+    
+    def __init__(
+        self,
+        arg_name: str,
+        req_type: type,
+        req_type_transformer: Callable | None = None,
+    ):
+        """
+        :param arg_name: Query parameter name
+        :param req_type: Required type for conversion
+        :param req_type_transformer: Optional transformer callable
+        """
+```
+
+### FieldValueFilter
+
+Basic SQLAlchemy attribute comparing filter.
+
+**Supported operators:**
+- `__eq__` — Equal (default)
+- `__ne__` — Not equal
+- `__gt__` — Greater than
+- `__ge__` — Greater or equal
+- `__lt__` — Less than
+- `__le__` — Less or equal
+
+**Query parameter syntax:**
+```python
+# Equal (default)
+?status=active
+
+# Not equal
+?status.exclude=cancelled
+
+# Greater than
+?age.greater=18
+
+# Greater or equal
+?age.min=18
+
+# Less than
+?age.less=65
+
+# Less or equal
+?age.max=65
+```
+
+### ColumnValueFilter
+
+Syntax sugar for column-based filters. Automatically infers `arg_name` and `req_type` from column.
+
+```python
+# Basic usage
+ColumnValueFilter(User.email)  # arg_name="email", req_type=str
+
+# With custom arg_name
+ColumnValueFilter(User.email, arg_name="user_email")
+
+# With custom type
+ColumnValueFilter(User.metadata, req_type=json)
+```
+
+### Specialized Filters
+
+**DateFilter:**
+```python
+DateFilter(User.created_date)
+# Query: ?created_date=2024-01-15
+# Uses: transform_date with LAMB_RESPONSE_DATE_FORMAT
+```
+
+**DatetimeFilter:**
+```python
+DatetimeFilter(User.created_at)
+# Query: ?created_at=2024-01-15T10:30:00Z
+# Uses: transform_datetime with automatic timezone handling
+```
+
+**ColumnBooleanFilter:**
+```python
+ColumnBooleanFilter(User.is_active)
+# Query: ?is_active=true
+# Accepts: "1", "true", "yes", "t", "on" (case-insensitive)
+```
+
+**EnumFilter:**
+```python
+EnumFilter(User.status)
+# Query: ?status=active
+# Auto-transforms string to enum using transform_string_enum
+```
+
+**JsonDataFilter:**
+```python
+JsonDataFilter(User.metadata)
+# Query: ?metadata=role==admin
+# Query: ?metadata=level>=5
+# Supports: ==, !=, <=, >=, <, >
+```
+
+**PostgresqlFastTextSearchFilter:**
+```python
+PostgresqlFastTextSearchFilter(columns=[User.title, User.description])
+# Query: ?search_text=hello%20world
+# Uses: websearch_to_tsquery with Russian config
+```
+
+### Filter Descriptor Syntax (JsonDataFilter)
+
+```
+key_path.operator=value
+```
+
+**Examples:**
+```
+# Equality
+metadata.role==admin
+
+# Numeric comparison
+metadata.level>=5
+metadata.price<100.50
+
+# Nested paths
+metadata.user.profile.age==30
+
+# Null check
+metadata.deleted_at==null
+```
+
+---
+
+## Related Documentation
+
+- **[Validators & Transformers](validators_transformers.md)** — Input validation used by filters
+- **[dpath](dpath.md)** — Nested dictionary access for parameter extraction
+- **[Models](../core/models.md)** — SQLAlchemy model definitions
+- **[Views](../core/views.md)** — Using filters in REST views

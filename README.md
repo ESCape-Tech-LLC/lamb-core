@@ -144,20 +144,33 @@ urlpatterns = [
 
 For detailed documentation, see:
 
-- [Models](./docs/core/models.md)
-- [Views](./docs/core/views.md)
-- [Middleware](./docs/core/middleware.md)
-- [Exceptions](./docs/core/exceptions.md)
-- [Logging](./docs/core/logging.md)
-- [Database](./docs/services/database.md)
-- [Redis](./docs/services/redis.md)
-- [S3](./docs/services/s3.md)
-- [Kafka](./docs/services/kafka.md)
-- [DPath](./docs/utilities/dpath.md)
-- [Database Collections tools](./docs/utilities/collections.md)
-- [Validators](./docs/utilities/validators.md)
-- [Settings](./docs/reference/settings.md)
-- [Error Codes](./docs/reference/error-codes.md)
-- [ASGI Runners](./docs/advanced/asgi-runners.md)
-- [Snippets: Lifespan](./docs/advanced/lifespan.md)
-- [Snippets: Celery](./docs/advanced/celery.md)
+### Core Components
+- [Models](./docs/core/models.md) — SQLAlchemy models with JSON serialization
+- [Views](./docs/core/views.md) — Async REST views with HTTP method decorators
+- [Middleware](./docs/core/middleware.md) — Request processing middleware
+- [Exceptions](./docs/core/exceptions.md) — Error handling and custom exceptions
+- [Logging](./docs/core/logging.md) — Structured logging with X-Ray tracing
+
+### Services
+- [Database](./docs/services/database.md) — SQLAlchemy configuration with multi-db support
+- [Redis](./docs/services/redis.md) — Redis/Valkey (standalone, Sentinel, Cluster)
+- [Kafka](./docs/services/kafka.md) — Kafka integration (Confluent, AIOKafka)
+- [S3](./docs/services/s3.md) — AWS S3 and S3-compatible storage
+
+### Utilities
+- [DPath](./docs/utilities/dpath.md) — Safe nested dictionary access with Docker secrets support
+- [Collections](./docs/utilities/collections.md) — Filters, sorting, pagination
+- [Validators](./docs/utilities/validators.md) — Data validation and transformation
+
+### Reference
+- [Settings](./docs/reference/settings.md) — Complete framework settings reference
+- [Error Codes](./docs/reference/error-codes.md) — Error codes with HTTP status mappings
+- [Types](./docs/reference/types.md) — Custom types (DeviceInfo, Locale, IntEnum, etc.)
+- [Glossary](./docs/reference/glossary.md) — Key terms and concepts
+- [Management Commands](./docs/reference/management-commands.md) — Django management commands
+- [Extensions](./docs/reference/extensions.md) — Optional extensions (GeoIP, lxml)
+
+### Advanced Topics
+- [Lifespan](./docs/advanced/lifespan.md) — Resource management pattern
+- [ASGI Runners](./docs/advanced/asgi-runners.md) — Server deployment (Granian, Uvicorn)
+- [Celery](./docs/advanced/celery.md) — Task queue integration

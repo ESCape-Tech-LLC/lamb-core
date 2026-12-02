@@ -1,33 +1,6 @@
 # Exceptions
 
-## Error Codes
-
-| Code | Exception | HTTP | Description |
-|------|-----------|------|-------------|
-| 0 | Unknown | 500 | Unknown error |
-| 1 | NotAllowedMethodError | 405 | HTTP method not allowed |
-| 2 | NotRealizedMethodError | 501 | Method not implemented |
-| 3 | InvalidBodyStructureError | 400 | Invalid JSON structure |
-| 4 | InvalidParamValueError | 400 | Invalid parameter value |
-| 5 | InvalidParamTypeError | 400 | Invalid parameter type |
-| 6 | AuthTokenNotProvidedError | 401 | Auth token not provided |
-| 7 | AuthTokenInvalidError | 401 | Auth token invalid |
-| 8 | AuthTokenExpiredError | 401 | Auth token expired |
-| 9 | AuthForbiddenError | 403 | Access forbidden |
-| 10 | NotExistError | 404 | Object not found |
-| 11 | ExternalServiceError | 502 | External service error |
-| 12 | DatabaseError | 500 | Database error |
-| 13 | AlreadyExistError | 400 | Object already exists |
-| 14 | RequestBodyTooBigError | 400 | Request body too large |
-| 15 | AuthCredentialsInvalidError | 401 | Invalid credentials |
-| 16 | RequestRangeError | 416 | Invalid range request |
-| 17 | ProgrammingError | 500 | Programming error |
-| 101 | ThrottlingError | 429 | Rate limit exceeded |
-| 201 | UpdateRequiredError | 400 | Client update required |
-| 202 | HumanFriendlyError | 400 | Human-readable error |
-| 203 | HumanFriendlyMultipleError | 400 | Multiple errors |
-| 211 | UserBlockedError | 403 | User blocked |
-| 221 | BusinessLogicError | 400 | Business logic violation |
+Guide to raising and handling exceptions in Lamb. For complete error codes reference, see [Error Codes Reference](../reference/error-codes.md).
 
 ## Error Response Format
 
@@ -59,6 +32,7 @@ LAMB_RESPONSE_EXCEPTION_SERIALIZER = custom_error_serializer
 ```
 
 Response:
+
 ```json
 {
   "errorCode": 10,
@@ -84,27 +58,90 @@ async def get(self, request, user_id):
         raise UserBlockedError("User account is blocked")
 ```
 
+### ThrottlingError with Rate Limits
+
+`ThrottlingError` (code 101, HTTP 429) supports optional `limits` parameter to provide detailed rate limit information.
+
+**Basic usage:**
+
+```python
+from lamb.exc import ThrottlingError
+
+
+async def post(self, request):
+    if current_count >= limit:
+        raise ThrottlingError(
+            "Rate limit exceeded: 100 requests per minute",
+            limits=[
+                {"limit": 100, "period": 60, "remaining": 0},
+            ],
+        )
+```
+
+**Response:**
+```json
+{
+  "error_code": 101,
+  "error_message": "Rate limit exceeded",
+  "error_details": {
+    "limits": [
+      {"limit": 100, "period": 60, "remaining": 0}
+    ]
+  }
+}
+```
+
+---
+
+#### Redis-Based Throttling
+
+Lamb provides comprehensive Redis-based rate limiting with support for multiple time windows, atomic operations, and automatic cleanup.
+
+**Quick example:**
+
+```python
+from lamb.service.redis.throttling import redis_rate_check_lua
+
+try:
+    redis_rate_check_lua(
+        conn=redis_conn,
+        bucket_name_base="api:user_create",
+        limits=[
+            (10, 60),  # 10 requests per minute
+            (100, 3600),  # 100 requests per hour
+            (1000, 86400),  # 1000 requests per day
+        ],
+    )
+except ThrottlingError as e:
+    # e.error_details['limits'] contains _RateLimit objects
+    raise
+```
+
+**For complete documentation, see [Redis Throttling](../advanced/redis-throttling.md).**
+
+**Topics covered:**
+- `redis_rate_check_lua()` — Atomic rate limiting with Lua scripting
+- `redis_rate_check_pipelined()` — Simple rate limiting with pipelines
+- `redis_rate_clear_lua()` — Utility to clear throttling buckets
+- `_RateLimit` dataclass structure
+- Bucket naming and time slot logic
+- Usage patterns and best practices
+
+---
+
 ## Custom Error Codes
 
-### Define Application Codes
+For complete reference on error codes and response formats, see [Error Codes Reference](../reference/error-codes.md).
+
+### Quick Example
 
 ```python
 # modules/core/errors.py
-from lamb.exc import LambExceptionCodes
+from lamb.exc import LambExceptionCodes, ClientError
 
 
 class AppErrorCodes(LambExceptionCodes):
-    # Start from 1000 to avoid conflicts with built-in codes
-    BOOK_UNAVAILABLE = 1001
-    BOOK_ALREADY_RESERVED = 1002
-    USER_NOT_VERIFIED = 1003
-```
-
-### Create Custom Exception
-
-```python
-# modules/core/errors.py
-from lamb.exc import ClientError
+    BOOK_UNAVAILABLE = 1001  # Start from 1000 to avoid conflicts
 
 
 class BookUnavailableError(ClientError):
@@ -113,9 +150,8 @@ class BookUnavailableError(ClientError):
     _message = "Book is currently unavailable"
 ```
 
-### Use in View
-
 ```python
+# views/book_view.py
 from modules.core.errors import BookUnavailableError
 
 
@@ -166,16 +202,16 @@ class PasswordExpiredError(ApiError):
 class LoginView(RestView):
     async def post(self, request):
         user = await self._find_user(request)
-        
+
         if not user.is_activated:
             raise ActivationRequiredError()
-        
+
         if user.is_suspended:
             raise AccountSuspendedError()
-        
+
         if user.password_expired:
             raise PasswordExpiredError()
-        
+
         return {"token": user.token}
 ```
 
@@ -216,15 +252,20 @@ class DailyLimitExceededError(BusinessLogicError):
 ```python
 async def post(self, request):
     amount = dpath_value(self.parsed_body, "amount", float)
-    
+
     if await self._get_balance() < amount:
         raise InsufficientBalanceError()
-    
+
     if await self._daily_total() + amount > DAILY_LIMIT:
         raise DailyLimitExceededError()
 ```
 
 ---
+
+## Related Documentation
+
+- [Error Codes Reference](../reference/error-codes.md) — Complete list of standard error codes
+- [Redis Throttling](../advanced/redis-throttling.md) — Rate limiting implementation details
 
 
 

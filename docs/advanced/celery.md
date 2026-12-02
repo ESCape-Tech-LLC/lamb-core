@@ -1,6 +1,6 @@
 # Celery Integration
 
-Example of celery integration for Lamb framework - everything is simple, just best practice presented in this file
+Lamb provides seamless integration with Celery for asynchronous task processing with support for Redis/Valkey brokers, multiple queues, and structured logging.
 
 ## Broker Configuration
 
@@ -154,5 +154,3 @@ celery -A myapp beat -l info
 ```
 
 ---
-
-

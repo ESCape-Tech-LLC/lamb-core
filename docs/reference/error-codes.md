@@ -20,7 +20,7 @@ Complete list of Lamb error codes with HTTP status mappings.
 | 11 | ExternalServiceError | 502 | External service error |
 | 12 | DatabaseError | 500 | Database error |
 | 13 | AlreadyExistError | 400 | Object already exists |
-| 14 | RequestBodyTooBigError | 413 | Request body too large |
+| 14 | RequestBodyTooBigError | 413 | Request body too large (⚠️ Code uses 400, should be 413 — will be fixed in future release) |
 | 15 | AuthCredentialsInvalidError | 401 | Invalid credentials |
 | 16 | RequestRangeError | 416 | Invalid range request |
 | 17 | ProgrammingError | 500 | Programming/configuration error |
@@ -140,5 +140,10 @@ Example custom response:
 ```
 
 ---
+
+## Related Documentation
+
+- [Exceptions](../core/exceptions.md) — Guide to raising and handling exceptions
+- [Redis Throttling](../advanced/redis-throttling.md) — Rate limiting with ThrottlingError
 
 

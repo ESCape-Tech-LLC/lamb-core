@@ -119,5 +119,3 @@ class MediaView(RestView):
 ```
 
 ---
-
-

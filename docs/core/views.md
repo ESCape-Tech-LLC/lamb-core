@@ -29,7 +29,41 @@ urlpatterns = [
 # path("users/<int:user_id>/", UserView.as_view()),  # ❌ Don't use
 ```
 
-The decorator calls `as_request_callable()` internally, which instantiates the view and dispatches the request.
+### How Decorators Work
+
+Lamb provides two versions of the HTTP method decorator:
+
+1. **`@rest_allowed_http_methods`** — Synchronous version for sync views
+2. **`@a_rest_allowed_http_methods`** — Async version for async views (recommended)
+
+Both decorators:
+- Call `as_request_callable()` internally to instantiate the view class
+- Validate HTTP method against allowed list
+- Return 405 Method Not Allowed for unsupported methods
+- Handle OPTIONS requests automatically with Allow header
+
+```python
+from lamb.rest.decorators import rest_allowed_http_methods, a_rest_allowed_http_methods
+
+
+# Sync version (legacy)
+@rest_allowed_http_methods(["GET", "POST"])
+class SyncUserView(RestView):
+    def get(self, request):
+        return {"sync": True}
+
+
+# Async version (recommended)
+@a_rest_allowed_http_methods(["GET", "POST"])
+class AsyncUserView(RestView):
+    async def get(self, request):
+        return {"async": True}
+```
+
+The `as_request_callable()` method:
+- Creates view instance
+- Attaches request to `self.request`
+- Calls `dispatch()` to route to appropriate handler (`get()`, `post()`, etc.)
 
 ---
 

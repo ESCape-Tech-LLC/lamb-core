@@ -6,6 +6,81 @@ Lamb provides structured logging with support for both plain text and JSON forma
 
 ## Architecture
 
+### Log Record Factory
+
+Lamb injects a custom log record factory via `inject_logging_factory()` to automatically attach request context to all log records:
+
+```python
+# settings.py
+from lamb.log.utils import inject_logging_factory
+
+inject_logging_factory()  # Call before logging.config.dictConfig()
+```
+
+**What it does:**
+
+1. **Wraps the default factory** — Preserves original `logging.getLogRecordFactory()`
+2. **Attaches request attributes** — Automatically adds to every log record:
+   - `app_user_id` — User ID from current request
+   - `xray` — Distributed tracing ID
+3. **Sets default prefix** — Adds `prefixno = 1` for log prefix numbering
+4. **Logs initialization** — Emits "Lamb logging factory injected" message
+
+**Injected fields:**
+
+| Field | Source | Description |
+|-------|--------|-------------|
+| `app_user_id` | `request.app_user_id` | Authenticated user ID |
+| `xray` | `request.xray` | Distributed tracing ID |
+| `prefixno` | Default: `1` | Log prefix number |
+
+**How it works:**
+
+```python
+# Internal implementation
+def inject_logging_factory():
+    old_factory = logging.getLogRecordFactory()
+
+    def _logging_factory(*args, **kwargs):
+        from lamb.utils import get_current_request
+
+        record = old_factory(*args, **kwargs)
+
+        # Attach request attributes
+        r = get_current_request()
+        for field in ["app_user_id", "xray"]:
+            try:
+                setattr(record, field, getattr(r, field))
+            except Exception:
+                setattr(record, field, None)
+
+        # Attach default prefix number
+        record.prefixno = 1
+
+        return record
+
+    logging.setLogRecordFactory(_logging_factory)
+```
+
+**Usage in settings:**
+
+```python
+# settings.py
+import logging.config
+from lamb.log.utils import inject_logging_factory
+
+# Option 1: Explicit call (recommended if logging during settings load)
+inject_logging_factory()
+logging.config.dictConfig(LOGGING)
+
+# Option 2: Direct dictConfig (if no logging during settings load)
+# logging.config.dictConfig(LOGGING)
+```
+
+> ⚠️ **Important:** Call `inject_logging_factory()` **before** `logging.config.dictConfig()` to ensure the factory is applied to all loggers.
+
+---
+
 ### Formatters
 
 Lamb provides several log formatters in `lamb.log.formatters`:
@@ -52,12 +127,15 @@ import logging.config
 import sys
 
 from lamb.json.encoder import JsonEncoder
+from lamb.log.utils import inject_logging_factory
 
 # JSON or plain text
 LAMB_LOG_JSON_ENABLE = False  # Set True for JSON logs
 
-# Format selection
-_log_fmt_cls = "modules.core.log.ChtJsonFormatter" if LAMB_LOG_JSON_ENABLE else "lamb.log.formatters.MultilineFormatter"
+# Format selection (use RequestJsonFormatter for JSON, MultilineFormatter for plain text)
+_log_fmt_cls = (
+    "lamb.log.formatters.RequestJsonFormatter" if LAMB_LOG_JSON_ENABLE else "lamb.log.formatters.MultilineFormatter"
+)
 _log_fmt = LAMB_LOG_FORMAT_SIMPLE if sys.platform == "darwin" else LAMB_LOG_FORMAT_PREFIXNO
 
 LOGGING = {
@@ -123,7 +201,12 @@ LOGGING = {
 }
 
 # Apply configuration
+# Option 1: Explicit call (recommended for log messages within settings file)
+inject_logging_factory()  # Injects formatter classes before dictConfig
 logging.config.dictConfig(LOGGING)
+
+# Option 2: Direct dictConfig (if no log messages during settings load)
+# logging.config.dictConfig(LOGGING)
 ```
 
 ---

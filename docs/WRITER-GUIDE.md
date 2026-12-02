@@ -72,7 +72,7 @@ that are available to users. It is important to note that...
 **Goal:** Consistent, predictable organization.
 
 **Definition:**
-- Follow TEMPLATE.md structure
+- Follow `ARTICLE_TEMPLATE.md` structure
 - Consistent formatting across docs
 - Predictable section ordering
 - Clear hierarchy and navigation
@@ -87,7 +87,7 @@ that are available to users. It is important to note that...
 7. Troubleshooting
 8. Related documentation
 
-**Template:** See `docs/TEMPLATE.md`
+**Template:** See `docs/ARTICLE_TEMPLATE.md`
 
 ---
 
@@ -211,7 +211,7 @@ email = validate_email(data.get("email"))
    - [ ] Error cases covered
 
 3. **Consistency Check**
-   - [ ] Follows TEMPLATE.md structure
+   - [ ] Follows `ARTICLE_TEMPLATE.md` structure
    - [ ] Consistent formatting
    - [ ] No contradictions between documents
 
@@ -233,7 +233,7 @@ email = validate_email(data.get("email"))
 ### During Session
 
 1. **Follow Core Values** — Completeness, Conciseness, Structure
-2. **Use templates** — TEMPLATE.md for structure
+2. **Use templates** — `ARTICLE_TEMPLATE.md` for structure
 3. **Add cross-references** — Link related documents
 4. **Test examples** — Verify code works
 
@@ -269,8 +269,7 @@ Update documentation when:
 
 ### Templates
 
-- `docs/TEMPLATE.md` — Standard document structure
-- `docs/README.md` — Documentation index
+- `docs/ARTICLE_TEMPLATE.md` — Standard document structure
 
 ### Related Files
 
