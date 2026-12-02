@@ -30,14 +30,13 @@
 
 When creating or working on architecture proposals, follow these rules:
 
-1. **Check the Registry First** - Before creating a new proposal, check `architecture/registry.md` to ensure the
-   proposal number is unique and continuous
+1. **Check the Registry First** - Before creating a new proposal, check `architecture/registry.md` to ensure the proposal number is unique and continuous
 2. **Follow Sequential Numbering** - Assign the next sequential number (AP-XXX) to new proposals
 3. **Update the Registry** - Add new proposals to the registry table with all required information
 4. **Use the Template** - Base new proposals on `architecture/proposals/TEMPLATE.md`
 5. **Maintain Consistent Formatting** - Follow the established format and structure of existing proposals
 6. **Write in English** - All proposals must be written in English for consistency
-7. **Link to Files** - Ensure registry entries correctly link to proposal files
-8. **Assign Appropriate Status** - Start with "New" status and update as the proposal progresses
-9. **Credit Collaborative Work** - If a proposal is created by a human with agent assistance, list both contributors in
-   the Author field (e.g., "John Doe & Principal Python Framework Architect")
+7. **Use RFC & Best Practice Terminology** - Reference established standards (RFC, PEP, SemVer) and use industry-standard terminology for clarity and agent comprehension
+8. **Link to Files** - Ensure registry entries correctly link to proposal files
+9. **Assign Appropriate Status** - Start with "New" status and update as the proposal progresses
+10. **Credit Collaborative Work** - If a proposal is created by a human with agent assistance, list both contributors in the Author field (e.g., "John Doe & Principal Python Framework Architect")

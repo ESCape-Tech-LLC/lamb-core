@@ -49,6 +49,7 @@ All changes must meet the following requirements:
 - Preservation of public interfaces according to `LMB-08M001` (except documented breaking changes)
 - CHANGELOG documentation according to `LMB-03M001`
 - Characterization tests before refactoring (per `🔴 LMB-08M002`)
+- Documentation updates per `🔴 LMB-09M001`
 
 ---
 

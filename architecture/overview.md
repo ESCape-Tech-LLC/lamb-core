@@ -140,47 +140,17 @@ Wrappers and integrations for third-party libraries:
 - `geoip`: Geographic IP lookup
 - `lxml`: XML processing helpers
 
-## 5. Design Patterns and Architecture Patterns
+## 5. Design Patterns
 
-### 5.1 Dual-Mode Architecture
+**Dual-Mode Architecture:** Components detect execution context via `iscoroutinefunction` and adapt automatically with shared interfaces.
 
-Components are designed to work in both synchronous and asynchronous contexts:
-- Automatic detection of execution context via `iscoroutinefunction`
-- Shared interfaces with mode-specific implementations
-- Zero-cost switching between modes
-- Context preservation across sync/async boundaries
+**Lazy Evaluation:** Heavy computations deferred via `@lazy` property decorators, connection pooling with just-in-time allocation, cached results.
 
-### 5.2 Lazy Evaluation
+**Configuration Registry:** Centralized settings-based configuration with runtime customization, environment-aware loading, secure credential masking.
 
-Heavy computations and resource allocations are deferred until needed:
-- Property decorators for computed attributes (`@lazy`)
-- Connection pooling with just-in-time allocation
-- Configuration loading on first access
-- Cached computation results for expensive operations
+**Service Locator:** Managed external service clients with centralized connection management, context-aware provisioning, graceful degradation.
 
-### 5.3 Configuration Registry Pattern
-
-Centralized configuration management:
-- Settings-based configuration with sensible defaults
-- Runtime-configurable components
-- Environment-aware configuration loading
-- Secure credential handling with masking
-
-### 5.4 Service Locator Pattern
-
-External service access through managed clients:
-- Centralized connection management
-- Context-aware client provisioning
-- Graceful degradation and error handling
-- Connection pooling and reuse strategies
-
-### 5.5 Middleware Chain Pattern
-
-Request/response processing pipeline:
-- Ordered execution of processing stages
-- Context preservation across middleware
-- Short-circuit capabilities for early returns
-- Error delegation and handling strategies
+**Middleware Chain:** Ordered request/response processing with context preservation, short-circuit capabilities, error delegation strategies.
 
 ## 6. Integration Architecture
 
@@ -210,75 +180,47 @@ Consistent patterns for service integration:
 
 ## 7. Performance Characteristics
 
-### 7.1 Connection Management
-
-- Persistent connection pooling for databases and Redis
-- Lazy connection establishment to minimize startup cost
-- Automatic connection health checking and recovery
-- Context-aware connection sharing
-
-### 7.2 Memory Efficiency
-
-- Object reuse through pooling patterns
-- Lazy loading to defer memory allocation
-- Circular reference prevention in long-running processes
-- Efficient serialization with multiple engine support
-
-### 7.3 Computational Optimization
-
-- Cached computation results for expensive operations
-- Batch processing capabilities for bulk operations
-- Algorithmic optimizations in critical paths
-- Just-in-time compilation where applicable
+- **Connection Management:** Persistent pooling for databases/Redis, lazy establishment, automatic health checking, context-aware sharing
+- **Memory Efficiency:** Object reuse through pooling, lazy loading, circular reference prevention, efficient serialization
+- **Computational Optimization:** Cached results, batch processing, algorithmic optimizations in critical paths
 
 ## 8. Extensibility Points
 
 ### 8.1 Middleware Chain
-
 - Pluggable request/response processing stages
 - Order-independent middleware design patterns
 - Context preservation across middleware boundaries
-- Custom error handling and recovery strategies
 
 ### 8.2 Serialization Pipeline
-
 - Swappable JSON encoders with performance characteristics
 - Custom type serialization registration
 - Response formatting hooks
-- Compression and optimization strategies
 
 ### 8.3 Database Abstraction
-
 - Multiple database backend support
 - Custom dialect implementations
 - Session customization hooks
-- Query optimization and caching strategies
 
 ### 8.4 Service Integration
-
 - Adapter patterns for new external services
 - Authentication mechanism extensions
-- Retry and circuit breaker customization
 - Monitoring and observability integration points
 
 ## 9. Security Model
 
 ### 9.1 Input Validation
-
 - Centralized validation utilities in `lamb.utils`
 - Type-safe data transformation pipelines
 - Sanitization at trust boundaries
 - SQL injection and XSS prevention
 
 ### 9.2 Configuration Security
-
 - Credential masking in logs and debug output
 - Secure configuration loading from environment
 - Separation of secrets from code
 - Encryption at rest for sensitive data
 
 ### 9.3 Error Information Control
-
 - User-facing error messages without system details
 - Structured error logging for diagnostics
 - Exception wrapping to prevent information leakage
@@ -287,65 +229,24 @@ Consistent patterns for service integration:
 ## 10. Monitoring and Observability
 
 ### 10.1 Performance Tracking
-
 - Built-in execution time measurement middleware
 - Granular timing of framework operations
 - Custom metric collection points
 - Distributed tracing support
 
 ### 10.2 Structured Logging
-
 - Consistent log format across components
 - Contextual information enrichment
 - Log level management for production deployment
 - Security event logging and alerting
 
 ### 10.3 Health Checking
-
 - Service availability verification
 - Dependency health status reporting
 - Graceful degradation strategies
 - Self-healing and auto-recovery mechanisms
 
-## 11. Agent-Specific Guidance
-
-### 11.1 Architect Agents (`@architect`)
-
-Focus on structural relationships:
-- Module dependencies and coupling points
-- Interface contracts between components
-- Extension points and customization mechanisms
-- Performance and scalability implications
-
-### 11.2 Test Engineers (`@test-engineer`)
-
-Understand testing boundaries with deep implementation analysis:
-- Read and integrate TESTING.md guidelines before test creation
-- Analyze implementation logic to understand expected vs actual behavior
-- Unit test isolation strategies with realistic test data
-- Integration test service mocking with proper fixture setup
-- Characterization test requirements for refactoring with edge case coverage
-- Performance and load testing approaches with diagnostic focus
-- Treat tests as specifications of behavior, not just validation tools
-- Ensure failing tests provide actionable diagnostic information
-
-### 11.3 Python Developers (`@python-dev`)
-
-Identify core implementation details:
-- Performance-critical code paths
-- Concurrency and thread safety concerns
-- Memory management patterns
-- Error handling and recovery strategies
-
-### 11.4 Breaking Change Guards (`@breaking-guard`)
-
-Monitor API stability:
-- Public interface boundaries
-- Backward compatibility commitments
-- Extension point contracts
-- Migration path requirements
-
-## 12. Conclusion
+## 11. Conclusion
 
 Lamb's architecture balances the power of Django with modern async capabilities while maintaining clean separation of concerns. Its modular design enables agents to work on isolated components while preserving system integrity through well-defined interfaces and contracts.
 
