@@ -2,12 +2,19 @@
 
 First off, thank you for considering contributing to Lamb! This document provides guidelines to help you contribute effectively while maintaining our development standards and practices.
 
+**For AI Agents:** This project uses OpenCode agents with specialized roles. See the [Agent Roles](#agent-roles) section below.
+
 ## Setup
+
+**Python Version:** Ensure your Python version matches `.python-version` in the repository root. This file must match `requires-python` in `pyproject.toml` (🔴 LMB-04M006). Do not modify `.python-version` without explicit user confirmation (🔴 LMB-04M007).
 
 ```bash
 # Clone repository
 git clone https://github.com/ESCape-Tech-LLC/lamb-core.git
 cd lamb-core
+
+# Install Python version from .python-version
+uv python install
 
 # Install dependencies
 uv sync --all-extras
@@ -39,6 +46,8 @@ git checkout -b feature/your-feature-name
 - Add comprehensive tests for new features
 - Update existing tests when modifying functionality
 - Ensure all tests pass before submitting changes
+- **Integration tests:** Use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) — not mocks (🟢 LMB-09S008)
+- **Test philosophy:** See [TESTING.md](TESTING.md) for detailed guidelines
 
 #### Documentation Updates
 - Update or create documentation for all public APIs
@@ -60,12 +69,14 @@ uv run pytest -m integration
 
 Before running integration tests, ensure Docker services are running:
 ```bash
-# Start required services (run in project root)
-docker-compose up -d postgres valkey minio kafka
+# Start required services using test configuration
+docker-compose -f docker-compose.test.yml up -d postgres valkey minio kafka
 
 # Verify services are healthy
-docker-compose ps
+docker-compose -f docker-compose.test.yml ps
 ```
+
+**Test Philosophy:** Integration tests MUST use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) — not mocks (🟢 LMB-09S008, 🟢 LMB-07S002). See [TESTING.md](TESTING.md) for detailed guidelines.
 
 ### 4. Code Quality
 
@@ -83,6 +94,8 @@ uv run ruff check --fix . && uv run ruff format .
 ```
 
 ### 5. Update CHANGELOG
+
+**For AI Agents:** Use the `@lamb-changelog-collect` skill for git-based CHANGELOG updates. This skill merges git commits, code diffs, and existing content automatically.
 
 For user-facing changes, update the `CHANGELOG.md` file in the `## [Unreleased]` section using these categories:
 - **Breaking Changes** - For incompatible API changes
@@ -112,6 +125,12 @@ We follow conventional commits specification for our commit messages.
 git add .
 git commit -m "feat: description"
 ```
+
+**For AI Agents:** Agents follow 🔴 LMB-01M001–LMB-01M004:
+- No `git commit`, `push`, `add`, or any VCS mutation
+- Git read-only: `status`, `diff`, `log` only
+- Leave files unstaged for manual review/commit in PyCharm
+- Provide suggested commit message
 
 **Commit message format:**
 - `feat:` — New feature
@@ -182,6 +201,41 @@ Reviewers focus on:
 - Test coverage and quality
 - Documentation completeness
 - Security implications
+
+## Rust (PyO3) Development
+
+For performance-critical code, modules may be ported to Rust using PyO3 and maturin:
+
+```bash
+# Build and install Rust extensions in development mode
+uv run maturin develop
+
+# Run Rust tests, then Python tests
+cargo test && uv run pytest -q --tb=short
+```
+
+**Rules:**
+- 🔴 LMB-08M002: Never port a module to Rust without characterization tests in `pytest` first
+- 🔴 LMB-08M003: Never use `.unwrap()` or `.expect()` on user-derived input in Rust extensions
+
+
+## AI Agent Assistance (Optional)
+
+This project provides specialized agent roles for developers using OpenCode. These roles help maintain consistency and quality when using AI-assisted development:
+
+- **Architect** — System design and architectural analysis
+- **Developer** — Core implementation and refactoring
+- **Test Engineer** — Test planning and implementation
+- **Breaking Guard** — Compatibility verification
+- **Technical Writer** — Documentation updates
+
+These roles are **optional** and designed for OpenCode users. Developers using other AI assistants or working manually should follow the same principles:
+- Separate concerns (architecture, implementation, testing, documentation)
+- Verify backward compatibility for public API changes
+- Update documentation for all public interfaces
+- Ensure comprehensive test coverage
+
+For OpenCode-specific configuration, see `AGENTS.md`.
 
 ## Questions
 

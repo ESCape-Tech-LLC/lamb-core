@@ -2,36 +2,30 @@
 
 ## [Unreleased]
 
-**AI/Architecture:**
+**AI:**
 
-- ai: `agents permissions` - revised
-- ai: `changelog skill` - add
-- ai: 5 agents rules (`architect`, `test-engineer`, `python-dev`, `breaking-guard`, `technical-writer`) - add
-- ai: `AGENTS.md` - add initial version
+- ai: `agents` - 5 roles introduced (`architect`, `test-engineer`, `python-dev`, `breaking-guard`, `technical-writer`) with permissions and modes of operation
+- ai: `agents rules` - general rules revised, status model and collaboration workflow defined
+- ai: `changelog skill` - add with intelligent three-source merge (git commits + diffs + existing content)
+- ai: `opencode` - remove opencode.json (not respected in Air)
 
 **Refactoring:**
 
-- ref: `dpath` - documentation improvements
-- ref: `architecture` folder and rules - initial version
+- ref: `architecture` - proposals structure and rules updated and revised
+- ref: `contributing` - guideline updated
+- ref: `changelog` - update changelog
 
 **Tests:**
 
-- tests: `utils/dpath` - add initial test suite and configuration files
-- tests: `utils` - add unit tests for general utils
-- tests: general - exclude legacy temporal tests and remove old tests from git
-- tests: general - add configurations
-
-**Tools:**
-
-- tools: `.opencode/agents/` - separate agent roles introduced
-- tools: `tests` - add test infrastructure over `Docker Compose` with health checks and instructions
-
-**Dependencies:**
-
-- dep: add `coverage` dependency for test reporting
+- tests: `infrastructure` - add Docker Compose harness with health checks for integration testing
+- tests: `coverage` - add initial tests for transformers, core utils, dpath; improve unit/integration/performance coverage
+- tests: `settings` - fix settings and infra configurations; exclude legacy temporal tests
+- tests: `dependencies` - add `coverage` dependency for test reporting
 
 **Documentation:**
 
+- docs: `README.md` - completely rewritten with updated sections (Database, Celery, Kafka, ASGI runners)
+- docs: `technical` - deeply revised and actualized; add writer guideline
 - docs: `LICENSE` - add MIT license file
 - docs: `CHANGELOG` - restore historical entries in `CHANGELOG_OLD.md`
 
