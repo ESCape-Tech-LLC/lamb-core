@@ -63,7 +63,7 @@ LAMB_DB_CONFIG = {
         "async_driver": "postgresql+psycopg",
         "host": os.environ.get("TEST_DB_HOST", "localhost"),
         "db_name": os.environ.get("TEST_DB_NAME", "lamb_test"),
-        "port": os.environ.get("TEST_DB_PORT", "5432"),
+        "port": int(os.environ.get("TEST_DB_PORT", "35432")),
         "username": os.environ.get("TEST_DB_USER", "lamb_test"),
         "password": os.environ.get("TEST_DB_PASS", "lamb_test_pass"),
         "connect_options": {"target_session_attrs": "read-write"},
@@ -74,7 +74,7 @@ LAMB_DB_CONFIG = {
         "async_driver": "postgresql+psycopg",
         "host": os.environ.get("TEST_DB_HOST", "localhost"),
         "db_name": os.environ.get("TEST_DB_NAME", "lamb_test"),
-        "port": os.environ.get("TEST_DB_PORT", "5432"),
+        "port": int(os.environ.get("TEST_DB_PORT", "35432")),
         "username": os.environ.get("TEST_DB_USER", "lamb_test"),
         "password": os.environ.get("TEST_DB_PASS", "lamb_test_pass"),
         "connect_options": {"target_session_attrs": "prefer-standby"},
@@ -124,9 +124,14 @@ LAMB_VALKEY_CONFIG = {
         port=int(os.environ.get("TEST_VALKEY_CLUSTER_PORT", "36390")),
         password=os.environ.get("TEST_VALKEY_PASSWORD", "testpass123"),
         mode=Mode.CLUSTER_101,
-        default_db=0,  # Cluster doesn't use DB selection
+        default_db=0,
     ),
 }
+
+# LAMB_REDIS_CONFIG is an alias for LAMB_VALKEY_CONFIG (for backward compatibility)
+# Also add 'cache' key for @json_cached decorator compatibility
+LAMB_REDIS_CONFIG = dict(LAMB_VALKEY_CONFIG)
+LAMB_REDIS_CONFIG["cache"] = LAMB_VALKEY_CONFIG["a-cache"]
 
 LAMB_KAFKA_CONFIG = {
     # Primary data topic
@@ -169,6 +174,22 @@ LAMB_S3_CONFIG = {
         region_name=os.environ.get("TEST_S3_REGION", "us-east-1"),
         bucket_name=os.environ.get("TEST_S3_BUCKET_PUBLIC", "test-bucket-public"),
     ),
+}
+
+# Logging settings
+LAMB_LOG_FORMAT_TIME_SEP = "T"
+LAMB_LOG_FORMAT_TIME_SPEC = "auto"
+LAMB_LOG_FORMAT_TIME_ZONE = None
+LAMB_LOG_LINES_FORMAT = "DEFAULT"
+LAMB_LOG_JSON_HIDE = []
+LAMB_LOG_JSON_EXTRA_MASKING = ["pass", "password", "token", "accessToken"]
+LAMB_LOG_LEVEL_SEVERITY = {
+    "CRITICAL": 50,
+    "ERROR": 40,
+    "WARNING": 30,
+    "INFO": 20,
+    "DEBUG": 10,
+    "NOTSET": 0,
 }
 
 LOGGING = {

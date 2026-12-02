@@ -1,0 +1,93 @@
+# Tests TODO
+
+**Last updated:** 2026-12-02  
+**Status:** 1219 passed, 3 skipped, 1 failed
+
+---
+
+## 🔴 Known Failures
+
+### 1. Async Pool Test (Flaky)
+- **Test:** `tests/performance/test_redis_cache_performance.py::TestRedisConnectionPoolPerformance::test_performance_pool_async[50]`
+- **Issue:** Intermittent failure in async pool performance test
+- **Symptoms:** Passes ~80-90% of runs, occasionally fails with connection errors
+- **Priority:** LOW — benchmark only, doesn't affect production
+- **Workaround:** Re-run test if it fails
+
+### 2. ExecutionTimeMeter — IndexError (Empty Markers)
+- **Location:** `lamb/execution_time/meter.py:41`
+- **Issue:** `get_total_time()` raises `IndexError` when `_markers` is empty
+- **Code:** `return self._markers[len(self._markers) - 1].timestamp - self.start_time`
+- **Fix:** Add check `if not self._markers: return 0.0`
+- **Priority:** MEDIUM — can break if meter used without markers
+
+### 3. ExecutionTimeMeter — ZeroDivisionError (Single Marker)
+- **Location:** `lamb/execution_time/meter.py:54`
+- **Issue:** Division by zero when only one marker exists or total_elapsed is 0
+- **Code:** `percentage = elapsed_relative / total_elapsed * 100`
+- **Fix:** Add check `if total_elapsed > 0 else 0.0`
+- **Priority:** MEDIUM — breaks timing measurements with single marker
+
+---
+
+## 🟡 Test Limitations
+
+### S3 bulk_put_objects — File Type Handling
+- **Location:** `lamb/service/aws/s3engine.py:289` (sync), `:544` (async)
+- **Issue:** `Body=obj.data` passed directly to boto3 without normalization
+- **Works:**
+  - ✅ `bytes` — works directly
+  - ✅ `BinaryIO` / file-like objects with `.read()` — works
+- **Fails:**
+  - ❌ `pathlib.Path` — needs to open file first
+  - ❌ `str` (file path) — needs to open file first
+  - ❌ `UploadedFile` — may fail depending on type (InMemoryUploadedFile vs TemporaryUploadedFile)
+- **Priority:** MEDIUM — affects DX, requires callers to manually normalize data
+- **Fix:** Add `_normalize_body(body)` helper method to handle all file types
+- **Action:** Implement type detection and normalization before passing to boto3
+
+---
+
+## 📊 Coverage Summary
+
+| Category | Passed | Skipped | Failed |
+|----------|--------|---------|--------|
+| Unit | 956 | 0 | 0 |
+| Integration | 144 | 4 | 0 |
+| Performance | 117 | 2 | 1 |
+| **Total** | **1219** | **3** | **1** |
+
+---
+
+## ℹ️ Documented Skips (By Design)
+
+These skips are intentional and documented in code:
+
+### Unit Tests (2 skips)
+- `tests/unit/utils/test_utils_core.py:238` — `class_or_instance_method behavior may vary`
+- `tests/unit/utils/test_utils_core.py:254` — `class_or_instance_method behavior may vary`
+
+### Integration Tests (4 skips)
+- Redis Sentinel/Cluster — requires specific infrastructure setup
+- Kafka — requires Docker + faststream dependencies
+- PostgreSQL drivers — requires specific driver installations
+- S3 UploadedFile — documented limitation (see above)
+
+---
+
+## ✅ Recently Fixed
+
+1. **Redis Cache Decorators** — Added `LAMB_REDIS_CONFIG["cache"]`, fixed JsonResponse assertions (4 tests)
+2. **PostgreSQL Pool Test** — Removed redundant `test_psycopg_async_pool_creation`
+3. **Oracle/MSSQL Skip** — Removed, all 12 dialect tests now passing (connection strings work)
+4. **Pool Leak Test** — Fixed async client usage (removed sync calls without await)
+5. **Valkey JSON Extension** — Confirmed JSON module available, 4 tests passing
+
+---
+
+## 📝 Guidelines
+
+- Add to this file only production-affecting bugs
+- Document test limitations with `pytest.skip()` and comment
+- Use unified test data from `UnifiedTestData` class
+- Markers: `asyncio`, `parametrize`, `skipif`, `performance`

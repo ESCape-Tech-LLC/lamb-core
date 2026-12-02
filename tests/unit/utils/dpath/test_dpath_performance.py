@@ -1,7 +1,12 @@
 """
 Performance and stress tests for dpath utilities.
+
+Usage:
+    pytest tests/unit/utils/dpath/test_dpath_performance.py -v -s
+    pytest tests/unit/utils/dpath/test_dpath_performance.py -v --log-cli-level=INFO
 """
 
+import logging
 import time
 from typing import Any
 
@@ -9,6 +14,8 @@ from django.conf import settings
 from lxml import etree
 
 from lamb.utils.dpath import adapt_dict_impl, dpath_value
+
+logger = logging.getLogger(__name__)
 
 
 class TestDpathPerformanceBenchmark:
@@ -82,7 +89,7 @@ class TestDpathPerformanceBenchmark:
                 dpath_value(self.large_dict, ["level_2_key_0", "level_1_key_0", "key_0"])
             dpath_time = time.perf_counter() - start_time
 
-            print(f"Dpath engine simple access time: {dpath_time:.6f}s")
+            logger.info("Dpath engine simple access time: %.6fs", dpath_time)
         finally:
             # Restore original engine
             if original_engine is not None:
@@ -101,7 +108,7 @@ class TestDpathPerformanceBenchmark:
                 dpath_value(self.large_dict, ["level_2_key_0", "level_1_key_0", "key_0"])
             reduce_time = time.perf_counter() - start_time
 
-            print(f"Reduce engine simple access time: {reduce_time:.6f}s")
+            logger.info("Reduce engine simple access time: %.6fs", reduce_time)
         finally:
             # Restore original engine
             if original_engine is not None:
@@ -132,7 +139,7 @@ class TestDpathPerformanceBenchmark:
                 dpath_value(self.large_dict, path)
             reduce_time = time.perf_counter() - start_time
 
-            print(f"Deep access - Dpath: {dpath_time:.6f}s, Reduce: {reduce_time:.6f}s")
+            logger.info("Deep access - Dpath: %.6fs, Reduce: %.6fs", dpath_time, reduce_time)
 
             # Simple assertion to ensure both engines complete
             assert dpath_time > 0 and reduce_time > 0
@@ -166,7 +173,7 @@ class TestDpathPerformanceBenchmark:
                 dpath_value(test_data, path, int)
             reduce_time = time.perf_counter() - start_time
 
-            print(f"Type conversion - Dpath: {dpath_time:.6f}s, Reduce: {reduce_time:.6f}s")
+            logger.info("Type conversion - Dpath: %.6fs, Reduce: %.6fs", dpath_time, reduce_time)
         finally:
             # Restore original engine
             if original_engine is not None:
@@ -203,27 +210,27 @@ class TestDpathPerformanceBenchmark:
 
                 avg_time = sum(times) / len(times)
                 engine_results[scenario_name] = avg_time
-                print(f"{engine} engine - {scenario_name}: {avg_time:.6f}s")
+                logger.info("%s engine - %s: %.6fs", engine, scenario_name, avg_time)
 
             results[engine] = engine_results
 
-        # Print comparison
-        self._print_performance_comparison(results)
+        # Log comparison
+        self._log_performance_comparison(results)
         return results
 
-    def _print_performance_comparison(self, results: dict):
-        """Print performance comparison results"""
-        print("\n=== PERFORMANCE COMPARISON ===")
+    def _log_performance_comparison(self, results: dict):
+        """Log performance comparison results"""
+        logger.info("=== PERFORMANCE COMPARISON ===")
         for scenario in results.get("dpath", {}):
             dpath_time = results.get("dpath", {}).get(scenario, 0)
             reduce_time = results.get("reduce", {}).get(scenario, 0)
             if dpath_time > 0:
                 ratio = reduce_time / dpath_time
                 winner = "dpath" if ratio > 1 else "reduce"
-                print(f"\n{scenario}:")
-                print(f"  dpath:   {dpath_time:.6f}s")
-                print(f"  reduce:  {reduce_time:.6f}s")
-                print(f"  ratio:   {ratio:.2f}x ({winner} is faster)")
+                logger.info("%s:", scenario)
+                logger.info("  dpath:   %.6fs", dpath_time)
+                logger.info("  reduce:  %.6fs", reduce_time)
+                logger.info("  ratio:   %.2fx (%s is faster)", ratio, winner)
 
 
 class TestDpathEngineSpecific:

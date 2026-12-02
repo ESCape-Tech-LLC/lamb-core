@@ -134,13 +134,10 @@ ini_options.addopts = [
   "--verbose",
 ]
 ini_options.markers = [
-  "unit: Unit tests that do not require external services",
-  "integration: Integration tests that require Docker services",
-  "requires_db: Tests that require database connectivity",
-  "requires_valkey: Tests that require Valkey connectivity",
-  "requires_s3: Tests that require S3/MinIO connectivity",
-  "requires_kafka: Tests that require Kafka connectivity",
-  "slow: Slow running tests",
+  "asyncio: Mark tests as async (pytest-asyncio)",
+  "skipif: Skip tests conditionally",
+  "parametrize: Parametrize test functions",
+  "performance: Performance benchmark tests (optional, for selective runs)",
 ]
 
 [tool.coverage.run]
