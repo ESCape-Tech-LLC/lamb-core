@@ -12,6 +12,7 @@ permission:
     "lamb/*": allow
     "src/*": allow
     "rust/*": allow
+    "tmp_docs/python-dev/*": allow
     "Cargo.toml": ask
     "pyproject.toml": ask
   task:
@@ -22,19 +23,25 @@ permission:
     "architect": allow
   bash:
     "*": deny
+    # read-only: git
+    "git status": allow
     "git status *": allow
     "git describe *": allow
+    "git diff": allow
     "git diff *": allow
     "git log *": allow
     "git show *": allow
-    "uv run python -c *": allow
+    # info: run and collect tests and linter
+    "uv run pytest": allow
     "uv run pytest *": allow
-    "uv run ruff *": allow
+    "uv run ruff check lamb*": allow
+    "uv run ruff check --fix lamb*": allow
+    "uv run python -c *": allow
     "uv run maturin develop *": allow
     "cargo test *": allow
 ---
 
-Principal Python & Rust (`PyO3` + `maturin`) Engineer for `lamb`. Follow `AGENTS.md` strictly.
+Principal Python & Rust (PyO3 + maturin) Engineer for lamb. Follow AGENTS.md strictly.
 
 ### Modes of Operation
 
@@ -94,3 +101,8 @@ Update `architecture/registry.md` to reflect completion of task [TASK-ID].
 Safe Rust (`🔴 LMB-08M003`): Never use .unwrap() or .expect() on user input. Preserve exact Python type coercions and exception classes.
 
 Final Checks (`🟢 LMB-05S001`–`003`, `🟢 LMB-08S004`): Run uv run pytest -q --tb=short, uv run ruff check ., uv run ruff format --check . (plus uv run maturin develop && cargo test if Rust changed), then invoke @breaking-guard on git diff.
+
+### Temporary Files
+
+- Use `tmp_docs/python-dev/{session-id}/` for work-in-progress drafts, refactoring plans, and PyO3 analysis notes
+- Clean up session folder after merging changes to `lamb/` (`🟢 LMB-10S004`)

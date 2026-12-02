@@ -51,6 +51,11 @@ bkp/*
 crt/*
 !crt/.gitkeep
 
+# def: agent temporary files
+tmp_docs/
+!tmp_docs/.gitkeep
+!tmp_docs/*/.gitkeep
+
 # def: data
 data/*
 data/geoip/*

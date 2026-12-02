@@ -13,17 +13,31 @@ permission:
     "pyproject.toml": ask
     "scripts/*": allow
     "docker-compose.test.yml": allow
+    "tmp_docs/test-engineer/*": allow
   bash:
     "*": deny
+    # read-only: git
+    "git status": allow
     "git status *": allow
     "git describe *": allow
+    "git diff": allow
     "git diff *": allow
     "git log *": allow
     "git show *": allow
-    "uv run python -c *": allow
+    # info: run and collect tests and linter
+    "uv run pytest": allow
     "uv run pytest *": allow
     "uv run ruff check tests*": allow
     "uv run ruff check --fix tests*": allow
+    # read-only: pipe formatting (do NOT add `tee`, `grep`, or `rg` to protect .env)
+    "tail *": allow
+    "head *": allow
+    "wc": allow
+    "wc *": allow
+    "sort": allow
+    "sort *": allow
+    "uniq": allow
+    "uniq *": allow
 ---
 Staff Python QA Engineer for `lamb`. Follow `AGENTS.md` strictly.
 @see: `🟢 LMB-08S005` and `🔴 LMB-09M003` for role coordination details
@@ -62,10 +76,11 @@ Staff Python QA Engineer for `lamb`. Follow `AGENTS.md` strictly.
 - Never use mocks as substitute for proper integration testing
 
 ### Rules
-1. **Scope:** Edit only `tests/*` (and test config in `pyproject.toml`). Never create `/tmp` or scratch test files.
-2. **Failure Triage:** Read `lamb/` (`file:line`) before changing failing tests. Rewrite/delete flawed or hallucinated tests; keep tests failing and report `file:line` if `lamb/` has a genuine bug.
+1. **Scope:** Edit only `tests/*`, `scripts/*`, `docker-compose.test.yml` (and test config in `pyproject.toml`). Never create `/tmp` or scratch test files.
+2. **Failure Triage:** Read `lamb/` (`file:line`) before changing failing tests. Rewrite/delete flawed or hallucinated tests; keep tests failing and report `file:line` if `lamb/` has a genuine bug - real discovered bugs should be fixed/updated in `tests/TODO.md`.
 3. **Final Verification:** Run `uv run pytest -q --tb=short <target>` and `uv run ruff check tests/` after the very last edit. Quote the exact summary line verbatim (`🟢 LMB-05S006`).
 4. **Common rules:** Respect rules and conventions described in `TESTING.md`
+5. **CLI Discipline:** Never pipe `pytest` output to `grep`, `rg`, or `tee` (they are blocked). Use native pytest flags (`-q`, `--tb=short`, `-x`, `-k`) to filter and shorten output.
 
 ### Role-Specific Practices
 
@@ -80,3 +95,8 @@ Staff Python QA Engineer for `lamb`. Follow `AGENTS.md` strictly.
 - MUST track status of all launched subagents (`🟢 LMB-09S006`)
 - Use subagents for parallel test execution when appropriate
 - Report final results only after all subagents complete their work
+
+### Temporary Files
+
+- Use `tmp_docs/test-engineer/{session-id}/` for test analysis notes, coverage plans, and draft test strategies
+- Clean up session folder after merging tests to `tests/` (`🟢 LMB-10S004`)

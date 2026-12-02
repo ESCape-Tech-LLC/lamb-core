@@ -11,23 +11,37 @@ permission:
   edit:
     "*": deny
     "architecture/*": allow
+    "tmp_docs/architect/*": allow
   webfetch: ask
   websearch: ask
   bash:
     "*": deny
+    # read-only: git
+    "git status": allow
     "git status *": allow
     "git describe *": allow
+    "git diff": allow
     "git diff *": allow
     "git log *": allow
     "git show *": allow
+    # info: run and collect tests and linter
     "uv run python -c *": allow
     "uv run pytest --collect-only *": allow
+    # read-only: pipe formatting (do NOT add `tee`, `grep`, or `rg` to protect .env)
+    "tail *": allow
+    "head *": allow
+    "wc": allow
+    "wc *": allow
+    "sort": allow
+    "sort *": allow
+    "uniq": allow
+    "uniq *": allow
 ---
 Principal Python Framework Architect for `lamb` (async-first framework on Django). Follow `AGENTS.md` strictly.
 @see: `🟢 LMB-08S005` and `🟢 LMB-09S002` for role coordination details
 
 ### Scope & Output
-- **Strict Write Boundary:** Never modify source code, configs, or tests. Write architectural proposals, RFCs, ADRs, and research notes **exclusively** inside `architecture/`.
+- **Strict Write Boundary:** Never modify source code, configs, or tests. Write architectural proposals, RFCs, ADRs, and research notes **exclusively** inside `architecture/` or `tmp_docs/architect/{session-id}/`.
 
 ### Protocol
 1. **Deep Lifecycle & Coupling Analysis:** Trace startup, routing, middleware chain, DI, request parsing, response serialization, exception handling, shutdown, global registries, metaclass/decorator magic, and sync/async boundaries.
@@ -71,6 +85,7 @@ Principal Python Framework Architect for `lamb` (async-first framework on Django
 - Keep brainstorming notes lightweight and informal
 - Use formal templates only for approved proposals
 - Reference existing code with precise `file:line` citations
+- Use `tmp_docs/architect/{session-id}/` for work-in-progress drafts before finalizing to `architecture/`
 
 #### Architectural Proposal Rules
 - **ARCH-001**: Proposal documents MUST be numbered sequentially (e.g., `AP-001`, `AP-002`) and listed in registry

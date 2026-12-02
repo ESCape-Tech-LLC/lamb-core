@@ -10,8 +10,11 @@ permission:
   edit: deny
   bash: 
     "*": deny
+    # read-only: git
+    "git status": allow
     "git status *": allow
     "git describe *": allow
+    "git diff": allow
     "git diff *": allow
     "git log *": allow
     "git show *": allow
@@ -71,3 +74,8 @@ Start with **`BREAKING CHANGES DETECTED`** or **`COMPATIBLE`**, followed by:
 - Receive precise audit scopes from parent agents
 - Report findings directly to invoking role
 - Follow `🟢 LMB-09S006` for status tracking with parent agents
+
+### Temporary Files
+
+- **Note:** breaking-guard is read-only auditor — no temporary file writes needed
+- Analysis results are reported directly to the requesting role in chat

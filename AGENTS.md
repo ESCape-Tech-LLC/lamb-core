@@ -37,6 +37,8 @@
 
 ## 03 — CHANGELOG
 
+**Preferred:** `@lamb-changelog-collect` skill for git-based updates.
+
 - 🔴 **LMB-03M001**: Edit `## [Unreleased]` only; never touch released sections (below `---`)
 - 🔴 **LMB-03M002**: Use categories: Breaking Changes, Features, Bug Fixes, Refactoring, Deprecations, Documentation, Dependencies, Chores, Tools
 - 🔴 **LMB-03M003**: Format: `- type: `module` - description`
@@ -112,6 +114,17 @@
 
 ---
 
+## 10 — Temporary Files & Scratch Space
+
+- 🔴 **LMB-10M001**: All temporary drafts, scratch notes, and work-in-progress documents MUST be written exclusively to `tmp_docs/{agent-role}/{session-id}/`
+- 🔴 **LMB-10M002**: Session folders MUST be named `{session-id}` (e.g., `ses-abc123`) to prevent cross-session collisions
+- 🔴 **LMB-10M003**: Agents MUST provide explicit chat links when creating temporary files (e.g., "Draft saved to `tmp_docs/python-dev/ses-abc123/refactoring.md`")
+- 🟢 **LMB-10S004**: Clean up `tmp_docs/{agent-role}/{session-id}/` after merging changes into final destination files
+- 🟢 **LMB-10S005**: Use `tmp_docs/` for collaborative review before moving finalized documents to permanent locations
+- 🟢 **LMB-10S006**: Multiple files within a session SHOULD be grouped under the same session folder for logical organization
+
+---
+
 ## 99 — Policy Enforcement
 
 - 🔴 **LMB-99M001**: Reference rule numbers in actions (e.g., "Applying `🔴 LMB-02M002`")
@@ -149,7 +162,7 @@
 `LMB-{GROUP}{SEVERITY}{NNN}` where:
 
 - `GROUP` = category code (`01`-`10`, `99`)
-- `SEVERITY` = `M` (MUST) or `S` (SHOULD) - **must match the rule's actual severity**
+- `SEVERITY` = `M` (MUST) or `S` (SHOULD) — **must match the rule's actual severity**
 - `NNN` = sequential rule number within group (`001`-`999`), **including deprecated rules in the count**
 
 **Examples:**
@@ -189,4 +202,5 @@ Deprecated rules are moved to `AGENTS_RULES_DEPRECATED.md` to keep active rules 
 | `07` | Testing                         |
 | `08` | Rust (`PyO3`) & Agent Pipeline  |
 | `09` | Role Coordination and Collaboration |
+| `10` | Temporary Files & Scratch Space |
 | `99` | Policy Enforcement (meta-rules) |
