@@ -69,7 +69,7 @@ This file contains:
 ### During Session
 
 1. **Follow Core Values** — As defined in WRITER-GUIDE.md
-2. **Use templates** — `docs/TEMPLATE.md` for structure
+2. **Use templates** — `docs/ARTICLE_TEMPLATE.md` for structure
 3. **Add cross-references** — Link related documents
 4. **Test examples** — Verify code works
 
