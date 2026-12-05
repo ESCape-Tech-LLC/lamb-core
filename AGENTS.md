@@ -125,6 +125,17 @@
 
 ---
 
+## 11 — Local Context & Reference Projects
+
+- 🔴 **LMB-11M001**: Reference projects must be referred by codenames only (see `.local-references.md`)
+- 🔴 **LMB-11M002**: Real project names must NEVER appear in library code, documentation, or architectural proposals
+- 🔴 **LMB-11M003**: `.local-references.md` must be in `.gitignore` and never committed
+- 🔴 **LMB-11M004**: Architect MUST read `.local-references.md` when creating architectural proposals
+- 🔴 **LMB-11M005**: Technical writer MUST read `.local-references.md` when writing documentation
+- 🟢 **LMB-11S006**: Other agents use codenames from `.local-references.md` on request
+
+---
+
 ## 99 — Policy Enforcement
 
 - 🔴 **LMB-99M001**: Reference rule numbers in actions (e.g., "Applying `🔴 LMB-02M002`")
@@ -161,7 +172,7 @@
 
 `LMB-{GROUP}{SEVERITY}{NNN}` where:
 
-- `GROUP` = category code (`01`-`10`, `99`)
+- `GROUP` = category code (`01`-`11`, `99`)
 - `SEVERITY` = `M` (MUST) or `S` (SHOULD) — **must match the rule's actual severity**
 - `NNN` = sequential rule number within group (`001`-`999`), **including deprecated rules in the count**
 
@@ -203,4 +214,5 @@ Deprecated rules are moved to `AGENTS_RULES_DEPRECATED.md` to keep active rules 
 | `08` | Rust (`PyO3`) & Agent Pipeline  |
 | `09` | Role Coordination and Collaboration |
 | `10` | Temporary Files & Scratch Space |
+| `11` | Local Context & Reference Projects |
 | `99` | Policy Enforcement (meta-rules) |
