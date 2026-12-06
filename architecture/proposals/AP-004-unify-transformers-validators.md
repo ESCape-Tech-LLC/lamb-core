@@ -17,8 +17,7 @@
 - [K. Owner & Dates](#k-owner--dates)
 - [Appendix A: Current Module Analysis](#appendix-a-current-module-analysis)
 - [Appendix B: Unified API Design](#appendix-b-unified-api-design)
-- [Appendix C: validate_json Specification](#appendix-c-validate_json-specification)
-- [Appendix D: Pipeline/Batch Processing](#appendix-d-pipelinebatch-processing)
+- [Appendix C: Pipeline/Batch Processing](#appendix-c-pipelinebatch-processing)
 
 ---
 
@@ -34,12 +33,12 @@
 - **Breaking change: Module structure** — `transformers.py` and `validators.py` deprecated (merged into `processing.py`)
 - **Breaking change: Function naming** — Old names (`transform_*`, `validate_*`, `v_*`) deprecated in favor of unified `tf_*` prefix
 - **Breaking change: Import paths** — Direct imports from `lamb.utils.transformers` or `lamb.utils.validators` emit `DeprecationWarning`
-- **New functionality** — `validate_json` with JSON Schema support, sized types (`tf_int16`, `tf_uint32`, etc.)
+- **New functionality** — Sized types (`tf_int16`, `tf_uint32`, etc.), sugar transformers (`tf_opt_*`)
 - **Rust backend alignment** — Unified module structure required for AP-003 Rust integration
 - **Per semantic versioning:** MAJOR for breaking changes to import paths and function naming (even though re-exports preserve backward compatibility)
 
 ### A.3 Annotation
-Proposal to merge `lamb/utils/transformers.py` and `lamb/utils/validators.py` into a unified `lamb/utils/processing.py` module with integrated Rust backend (from AP-003). This unification reflects real-world usage patterns where transformers and validators are used together with `dpath_value`, and enables optimized Rust implementation for the combined pipeline. Includes new `tf_json` function for JSON string parsing with optional JSON Schema validation.
+Proposal to merge `lamb/utils/transformers.py` and `lamb/utils/validators.py` into a unified `lamb/utils/processing.py` module with integrated Rust backend (from AP-003). This unification reflects real-world usage patterns where transformers and validators are used together with `dpath_value`, and enables optimized Rust implementation for the combined pipeline.
 
 **Naming convention:** Unified `tf_*` prefix for all functions (e.g., `tf_int16`, `tf_uuid`, `tf_opt_uuid`). Backward compatibility via re-exports of old names (`transform_*`, `validate_*`, `v_*`). Rust implementation based on `orjson` crate (already in project dependencies).
 
@@ -74,12 +73,7 @@ The current separation of transformers and validators creates architectural inef
    - Validators: `validate_*` prefix, return original value (or raise)
    - Confusing for users: when to use which?
 
-5. **Missing JSON Validation**
-   - No built-in `tf_json` for JSON string parsing
-   - Users must manually: `json.loads()` + optional schema validation
-   - Common use case: API receives JSON string in field, needs parsing + validation
-
-7. **Code References:**
+5. **Code References:**
    - `lamb/utils/transformers.py:38-40` — `__all__` with 39 elements
    - `lamb/utils/validators.py:21-33` — `__all__` with 13 elements
    - `lamb/utils/dpath.py:35-160` — `dpath_value()` with `transform` parameter only
@@ -99,7 +93,6 @@ All changes must meet the following requirements:
 - Documentation updates per `🔴 LMB-09M001`
 - **Rust integration:** Unified module must support Rust backend from AP-003
 - **dpath_value integration:** Support both `transform` and `validate` parameters
-- **JSON validation:** Include `validate_json` with optional JSON Schema support
 
 ---
 
@@ -141,7 +134,6 @@ from lamb.utils.processing import (
     tf_url,  # Was: validate_url
     tf_ip_address,  # Was: validate_ip_address
     tf_phone_number,  # Was: validate_phone_number
-    tf_json,  # NEW: Parse JSON string + optional schema
     # Sized types (transform + validate)
     tf_int16,  # NEW: transform + validate int16 range
     tf_int32,  # NEW: transform + validate int32 range
@@ -233,119 +225,7 @@ __all__ = ["validate_range", "validate_length", ...]  # Same as before
 - v4.1: Old names still work (warning remains)
 - v5.0: Remove old names (breaking change)
 
-### D.3 validate_json Specification
-
-#### D.3.1 Function Signature
-
-```python
-def validate_json(
-    value: str,
-    schema: dict | None = None,
-    key: str | None = None,
-    allow_none: bool = False,
-) -> dict | list | str | int | float | bool | None:
-    """Parse JSON string and optionally validate against JSON Schema.
-    
-    Args:
-        value: JSON string to parse
-        schema: Optional JSON Schema for validation
-        key: Optional key name for error messages
-        allow_none: If True, return None for None input
-    
-    Returns:
-        Parsed JSON value (dict, list, str, int, float, bool, or None)
-    
-    Raises:
-        InvalidParamValueError: If JSON is invalid or fails schema validation
-        InvalidParamTypeError: If value is not a string
-    
-    Examples:
-        # Parse JSON string
-        data = validate_json('{"name": "Alice", "age": 30}')
-        # → {"name": "Alice", "age": 30}
-        
-        # Parse with schema validation
-        schema = {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string"},
-                "age": {"type": "integer", "minimum": 0}
-            },
-            "required": ["name"]
-        }
-        data = validate_json(json_string, schema=schema)
-        
-        # Use with dpath_value
-        data = dpath_value(request_body, "json_field", transform=validate_json)
-        
-        # Use with schema validation
-        data = dpath_value(
-            request_body, "json_field",
-            transform=lambda v: validate_json(v, schema=my_schema)
-        )
-    """
-```
-
-#### D.3.2 Rust Implementation (from AP-003)
-
-**JSON parsing:** Use `orjson` crate (already in project via Python `orjson` package):
-
-```rust
-// lamb/_rust/src/validators.rs
-use pyo3::prelude::*;
-use orjson::{to_vec, from_slice};
-use jsonschema::JSONSchema;
-
-#[pyfunction]
-#[pyo3(signature = (value, schema=None, key=None, allow_none=false))]
-fn tf_json(
-    py: Python,
-    value: &str,
-    schema: Option<PyObject>,
-    key: Option<&str>,
-    allow_none: bool,
-) -> PyResult<PyObject> {
-    // Handle None
-    if value.is_empty() && allow_none {
-        return Ok(py.None());
-    }
-    
-    // Parse JSON using orjson (3-5x faster than serde_json)
-    let parsed: serde_json::Value = from_slice(value.as_bytes())
-        .map_err(|e| {
-            PyValueError::new_err(format!(
-                "Invalid JSON for field '{}': {}",
-                key.unwrap_or("unknown"),
-                e
-            ))
-        })?;
-    
-    // Optional schema validation
-    if let Some(schema_obj) = schema {
-        // Convert Python schema dict to JSON Schema
-        let schema_value = python_to_json_value(py, schema_obj)?;
-        let schema = JSONSchema::compile(&schema_value)
-            .map_err(|e| PyValueError::new_err(format!("Invalid schema: {}", e)))?;
-        
-        // Validate parsed value
-        if let Err(errors) = schema.validate(&parsed) {
-            let error_messages: Vec<String> = errors
-                .map(|e| format!("{}", e))
-                .collect();
-            return Err(PyValueError::new_err(format!(
-                "JSON Schema validation failed for field '{}': {}",
-                key.unwrap_or("unknown"),
-                error_messages.join(", ")
-            )));
-        }
-    }
-    
-    // Convert back to Python object
-    Ok(json_value_to_python(py, &parsed)?)
-}
-```
-
-### D.4 dpath_value Integration
+### D.3 dpath_value Integration
 
 **No changes to `dpath_value` signature** — existing composition pattern works fine. Users compose transforms as needed:
 
@@ -355,13 +235,6 @@ from lamb.utils import dpath_value
 from lamb.utils.processing import tf_int, tf_range
 
 age = dpath_value(data, "age", transform=lambda v: tf_range(tf_int(v), min_value=0, max_value=150))
-
-# Or with tf_json
-data = dpath_value(
-    request_body,
-    "config_json",
-    transform=tf_json,  # Parse JSON string
-)
 ```
 
 **Rationale:** Single code path in `dpath_value` is simpler and more maintainable.
@@ -426,12 +299,6 @@ age = dpath_value(
     data, "age",
     transform=to_int,
     validate=lambda v: validate_range(v, min_value=0, max_value=150)
-)
-
-# Or with validate_json
-data = dpath_value(
-    request_body, "config_json",
-    transform=validate_json  # Parse JSON string
 )
 
 ### D.5 Pipeline/Batch Processing (Phase 2 — v4.1) — For Consideration
@@ -597,17 +464,6 @@ from lamb.utils import dpath_value
 from lamb.utils.processing import to_int, validate_range
 
 age = dpath_value(data, "age", transform=to_int, validate=lambda v: validate_range(v, min_value=0, max_value=150))
-
-# Or with validate_json
-data = dpath_value(
-    request_body,
-    "config_json",
-    transform=validate_json,  # Parse JSON string
-)
-
-# With schema validation
-schema = {"type": "object", "properties": {...}}
-data = dpath_value(request_body, "config_json", transform=lambda v: validate_json(v, schema=schema))
 ```
 
 ### D.8 Rust Backend Integration
@@ -628,7 +484,6 @@ fn _lib(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(processing::to_uuid, m)?)?;
     m.add_function(wrap_pyfunction!(processing::validate_range, m)?)?;
     m.add_function(wrap_pyfunction!(processing::validate_length, m)?)?;
-    m.add_function(wrap_pyfunction!(processing::validate_json, m)?)?;
     Ok(())
 }
 ```
@@ -655,15 +510,6 @@ def to_int(value, key=None):
         return _py_to_int(value, key)
 
 
-def validate_json(value, schema=None, key=None, allow_none=False):
-    """Parse JSON string with optional schema validation."""
-    if RUST_AVAILABLE:
-        return _rust_processing.validate_json(value, schema, key, allow_none)
-    else:
-        # Python fallback
-        return _py_validate_json(value, schema, key, allow_none)
-
-
 # ... all other functions
 ```
 
@@ -679,7 +525,6 @@ def validate_json(value, schema=None, key=None, allow_none=False):
 | **Better Composition** | Clean pipeline: transform → validate |
 | **Performance** | Fused operations in Rust (transform+validate in one call) |
 | **dpath_value Integration** | Native `validate` parameter (no awkward lambdas) |
-| **JSON Validation** | Built-in `validate_json` with schema support |
 | **Rust Optimization** | Unified backend for all processing functions |
 | **Maintainability** | Single module to maintain (processing.py) |
 | **Backward Compatible** | Re-exports preserve old imports (v4.0 transition) |
@@ -723,21 +568,9 @@ This section contains all open decisions requiring stakeholder approval before i
 
 **Recommendation:** **Option A** — `to_*` is more Pythonic (follows `int()`, `str()` pattern). Re-export as `transform_*` for backward compatibility in v4.0.
 
-### F.3 validate_json Schema Validation
+### F.3 dpath_value validate Parameter
 
-**Decision #3:** Should JSON Schema validation use a library or custom implementation?
-
-| Option | Approach | Pros | Cons |
-|--------|----------|------|------|
-| **A: jsonschema Library** | Use `jsonschema` PyPI package | Full JSON Schema support, well-tested | Adds dependency |
-| **B: Rust jsonschema Crate** | Use `jsonschema` Rust crate | Fast, no Python dependency | Complex FFI |
-| **C: Custom Validation** | Implement basic validation only | No dependency | Limited schema support |
-
-**Recommendation:** **Option B** — Use Rust `jsonschema` crate for validation (fast, no Python dependency). Fallback to Python `jsonschema` library if Rust unavailable.
-
-### F.4 dpath_value validate Parameter
-
-**Decision #4:** Should `validate` parameter be added to `dpath_value`?
+**Decision #3:** Should `validate` parameter be added to `dpath_value`?
 
 | Option | Approach | Pros | Cons |
 |--------|----------|------|------|
@@ -747,9 +580,9 @@ This section contains all open decisions requiring stakeholder approval before i
 
 **Recommendation:** **Option A** — Add `validate` parameter for clean separation of transform and validate logic.
 
-### F.5 Deprecation Strategy
+### F.4 Deprecation Strategy
 
-**Decision #5:** How to handle deprecated `transformers.py` and `validators.py`?
+**Decision #4:** How to handle deprecated `transformers.py` and `validators.py`?
 
 | Option | Approach | Pros | Cons |
 |--------|----------|------|------|
@@ -785,9 +618,8 @@ Documentation will include:
 
 1. **Migration Guide** — `transformers.py`/`validators.py` → `processing.py`
 2. **API Reference** — Updated for `processing.py` functions
-3. **validate_json Examples** — JSON parsing with schema validation
-4. **dpath_value Updates** — New `validate` parameter examples
-5. **Rust Backend** — Optional performance boost (AP-003)
+3. **dpath_value Updates** — New `validate` parameter examples
+4. **Rust Backend** — Optional performance boost (AP-003)
 
 ### G.3 Implementation Checklist
 
@@ -795,7 +627,6 @@ Documentation will include:
   - [ ] Create `lamb/utils/processing.py`
   - [ ] Migrate all transformers to `processing.py` (rename to `to_*`)
   - [ ] Migrate all validators to `processing.py`
-  - [ ] Add `validate_json` function
 
 - [ ] **Phase 2: Backward Compatibility**
   - [ ] Update `transformers.py` to re-export from `processing.py`
@@ -815,7 +646,6 @@ Documentation will include:
 
 - [ ] **Phase 5: Testing & Documentation**
   - [ ] Characterization tests for all processing functions
-  - [ ] Test `validate_json` with various schemas
   - [ ] Update documentation (migration guide, API reference)
   - [ ] Task for @breaking-guard: Verify backward compatibility
   - [ ] Task for @technical-writer: Update API documentation
@@ -826,7 +656,6 @@ Documentation will include:
 
 - [ ] All 52 functions (39 transformers + 13 validators) migrated to `processing.py`
 - [ ] Backward compatibility: all existing imports work (with deprecation warnings)
-- [ ] `validate_json` implemented with JSON Schema support
 - [ ] `dpath_value` supports `validate` parameter
 - [ ] Rust backend integrated (AP-003) with graceful fallback
 - [ ] Migration guide completed (v3.x → v4.0)
@@ -840,9 +669,8 @@ Documentation will include:
 |---|----------|----------|--------|
 | 1 | Module naming? | **Option A: processing.py** | ⏳ TBD |
 | 2 | Function naming? | **Option A: to_*** (with re-exports) | ⏳ TBD |
-| 3 | JSON Schema validation? | **Option B: Rust jsonschema crate** | ⏳ TBD |
-| 4 | dpath_value validate parameter? | **Option A: Add validate** | ⏳ TBD |
-| 5 | Deprecation strategy? | **Option B: Re-export + Warning** | ⏳ TBD |
+| 3 | dpath_value validate parameter? | **Option A: Add validate** | ⏳ TBD |
+| 4 | Deprecation strategy? | **Option B: Re-export + Warning** | ⏳ TBD |
 
 ---
 
@@ -851,7 +679,6 @@ Documentation will include:
 - [ ] Create `lamb/utils/processing.py` module
 - [ ] Migrate transformers to `processing.py` (rename to `to_*`)
 - [ ] Migrate validators to `processing.py`
-- [ ] Implement `validate_json` function
 - [ ] Add `validate` parameter to `dpath_value`
 - [ ] Set up backward compatibility re-exports
 - [ ] Task for @python-dev: Review unified API design
@@ -972,115 +799,13 @@ to_int8, to_int16, to_int32, to_int64
 to_uint8, to_uint16, to_uint32, to_uint64
 to_float32, to_float64
 
-# JSON validation
-validate_json  # Parse + optional schema
-
 # List comprehensions
 to_int_list, to_string_list, to_uuid_list  # From tf_list_*
 ```
 
 ---
 
-## Appendix C: validate_json Specification
-
-### C.1 Function Signature
-
-```python
-def validate_json(
-    value: str,
-    schema: dict | None = None,
-    key: str | None = None,
-    allow_none: bool = False,
-) -> dict | list | str | int | float | bool | None:
-    """Parse JSON string and optionally validate against JSON Schema.
-    
-    Args:
-        value: JSON string to parse
-        schema: Optional JSON Schema dict for validation
-        key: Optional key name for error messages
-        allow_none: If True, return None for None or empty input
-    
-    Returns:
-        Parsed JSON value (dict, list, or primitive)
-    
-    Raises:
-        InvalidParamValueError: If JSON is invalid or fails schema validation
-        InvalidParamTypeError: If value is not a string
-    
-    Examples:
-        # Basic parsing
-        data = validate_json('{"name": "Alice", "age": 30}')
-        # → {"name": "Alice", "age": 30}
-        
-        # With schema validation
-        schema = {
-            "type": "object",
-            "properties": {
-                "name": {"type": "string"},
-                "age": {"type": "integer", "minimum": 0}
-            },
-            "required": ["name"]
-        }
-        data = validate_json(json_string, schema=schema)
-        
-        # Error handling
-        try:
-            data = validate_json('invalid json')
-        except InvalidParamValueError as e:
-            # Handle error
-    """
-```
-
-### C.2 JSON Schema Examples
-
-```python
-# Simple object schema
-schema = {
-    "type": "object",
-    "properties": {
-        "name": {"type": "string"},
-        "age": {"type": "integer", "minimum": 0},
-        "email": {"type": "string", "format": "email"},
-    },
-    "required": ["name", "email"],
-}
-
-# Array schema
-schema = {"type": "array", "items": {"type": "object", "properties": {"id": {"type": "integer"}}}, "minItems": 1}
-
-# Nested schema
-schema = {
-    "type": "object",
-    "properties": {
-        "user": {
-            "type": "object",
-            "properties": {"profile": {"type": "object", "properties": {"bio": {"type": "string"}}}},
-        }
-    },
-}
-```
-
-### C.3 Error Messages
-
-```python
-# Invalid JSON syntax
-validate_json('{"name": "Alice",}')
-# → InvalidParamValueError: Invalid JSON for field 'data': Unexpected token at line 1, column 20
-
-# Schema validation failure
-schema = {"type": "object", "required": ["name"]}
-validate_json('{"age": 30}', schema=schema, key="user")
-# → InvalidParamValueError: JSON Schema validation failed for field 'user': 'name' is a required property
-
-# Type mismatch
-schema = {"properties": {"age": {"type": "integer"}}}
-validate_json('{"age": "thirty"}', schema=schema, key="user")
-# → InvalidParamValueError: JSON Schema validation failed for field 'user': 'thirty' is not of type 'integer'
-```
-
----
-
-## Appendix D: Pipeline/Batch Processing
+## Appendix C: Pipeline/Batch Processing
 
 ### D.1 Use Cases
 

@@ -3,13 +3,13 @@
 | Number                                                | Title                      | Target Version | Status   | Date       | Updated    | Closed | Author                                                |
 |-------------------------------------------------------|----------------------------|----------------|----------|------------|------------|--------|-------------------------------------------------------|
 | [AP-001](proposals/AP-001-dpath-value-enhancement.md) | DPath Value Enhancement    | v4.0           | In Review | 2026-11-26 | 2026-12-07 |        | Vladimir Konev & Principal Python Framework Architect |
-| [AP-002](proposals/AP-002-refactor-lamb-utils.md)     | Refactor lamb/utils Module | v3.x           | In Review | 2026-11-29 | 2026-11-30 |        | Vladimir Konev & Principal Python Framework Architect |
-| [AP-003](proposals/AP-003-rust-pyo3-integration.md)   | Rust (PyO3) Integration    | v4.0           | Draft    | 2026-11-30 |            |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-002](proposals/AP-002-refactor-lamb-utils.md)     | Refactor lamb/utils Module | v3.x           | In Review | 2026-11-29 | 2026-12-07 |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-003](proposals/AP-003-rust-pyo3-integration.md)   | Rust (PyO3) Integration    | v4.0           | Draft    | 2026-11-30 | 2026-12-07 |        | Vladimir Konev & Principal Python Framework Architect |
 | [AP-004](proposals/AP-004-unify-transformers-validators.md) | Unify Transformers & Validators | v4.0    | Draft    | 2026-11-30 | 2026-12-07 |        | Vladimir Konev & Principal Python Framework Architect |
-| [AP-005](proposals/AP-005-pydantic-dpath-integration.md) | Pydantic Model Support for dpath_value | v4.0           | Draft    | 2026-11-30 |            |        | Vladimir Konev & Principal Python Framework Architect |
+| [AP-005](proposals/AP-005-pydantic-dpath-integration.md) | Pydantic Model Support for dpath_value | v4.0           | Draft    | 2026-11-30 | 2026-12-07 |        | Vladimir Konev & Principal Python Framework Architect |
 | [AP-006](proposals/AP-006-mesh-inter-process-communication.md) | Mesh Inter-Process Communication | v3.x | In Review | 2026-12-03 | 2026-12-06 | | Vladimir Konev & Principal Python Framework Architect |
 | [AP-007](proposals/AP-007-websocket-middleware.md) | WebSocket Middleware for Django Channels | v3.8 / v4.0 | In Review | 2026-12-04 | 2026-12-06 | | Vladimir Konev & Principal Python Framework Architect |
-| [AP-008](proposals/AP-008-validate-json.md) | JSON String Validation with JSON Schema Support | v3.x | Draft | 2026-12-07 | | | Vladimir Konev & Principal Python Framework Architect |
+| [AP-008](proposals/AP-008-validate-json.md) | JSON String Validation with JSON Schema Support | v3.x | Draft | 2026-12-07 | 2026-12-07 | | Vladimir Konev & Principal Python Framework Architect |
 
 ## Architecture Documents
 

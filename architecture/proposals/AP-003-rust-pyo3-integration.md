@@ -767,9 +767,11 @@ Documentation will include:
 
 1. **Rust Extension Guide** — Installation, configuration, troubleshooting
 2. **Performance Benchmarks** — Python vs Rust comparison
-3. **API Reference** — Updated for `validate_json` and new transformers
+3. **API Reference** — Updated for new transformers and validators
 4. **Build from Source** — For developers contributing to Rust code
 5. **Fallback Behavior** — How to detect and debug Python fallback
+
+**Note:** `validate_json` documentation is in AP-008 (separate proposal). If implemented in Rust (Phase 2b), update API reference accordingly.
 
 ### G.3 Implementation Checklist
 
@@ -795,6 +797,15 @@ Documentation will include:
   - [ ] Implement numeric transformers (`tf_int`, `tf_float`, sized types)
   - [ ] Characterization tests (Rust vs Python behavior match)
   - [ ] Benchmark vs Python (bulk operations)
+
+- [ ] **Phase 2b: Validators in Rust (if AP-008 is ready)**
+  - [ ] **Check AP-008 status:** If `validate_json` is already implemented in Python (AP-008, v3.x)
+  - [ ] Implement `validate_json` in Rust (`lamb/_rust/src/validators/json.rs`)
+  - [ ] Use `orjson` crate for parsing (3-5x faster than Python `json`)
+  - [ ] Use `jsonschema` crate for schema validation
+  - [ ] Characterization tests (Rust vs Python behavior match)
+  - [ ] Benchmark vs Python (JSON parsing + schema validation)
+  - [ ] **If AP-008 not ready:** Skip this phase, implement later
 
 - [ ] **Phase 3: Batch Processing API**
   - [ ] Design `dpath_value_batch` API
