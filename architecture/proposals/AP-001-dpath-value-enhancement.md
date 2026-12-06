@@ -401,6 +401,147 @@ dpath_value(body, "status", transform=validate_status, default="unknown")  # →
   - Data transfer overhead negates benefits
   - GIL contention in async environment
 
+### F.5 Function Renaming — `dpath_value` → `???`
+
+**Decision #24:** New function name to replace `dpath_value` in v4.0.
+
+#### F.5.1 Context & Rationale
+
+**Problem:** The current function name `dpath_value` directly references the `dpath` library, which is being removed as part of AP-001 (Section D.4: "Remove `dpath` library from runtime dependencies").
+
+**Why rename:**
+1. **Library dependency removal** — The `dpath` library will be removed from runtime dependencies (moved to `optional-dependencies.legacy` if needed)
+2. **Semantic clarity** — The name should reflect the function's actual behavior, not its historical implementation
+3. **Brand independence** — Avoid implicit dependency on third-party library names
+4. **Migration clarity** — A new name signals breaking changes clearly to users upgrading to v4.0
+
+**Naming requirements:**
+1. Must not reference third-party libraries (e.g., `dpath`, `fetch`)
+2. Should reflect core behavior: extracting a value from nested structures via a key path
+3. **Brevity is prioritized** (fast learning curve for new developers)
+4. **Avoid associations with:**
+   - Network/HTTP APIs (`fetch` → browser's Fetch API)
+   - System calls (`access` → `os.access()`, `seek` → `file.seek()`)
+   - File I/O operations (`read` → file reading)
+5. Neologisms (portmanteau words) are acceptable
+6. Reference to `lamb` framework is optional (not critical)
+7. No metaphorical names (e.g., shepherd, wool, graze — excluded)
+
+**Impact:**
+- **Breaking change:** All existing calls to `dpath_value(...)` must be updated to the new name
+- **Migration automation:** Simple grep/sed script can automate the rename
+- **Documentation:** All examples in `docs/`, `README.md`, and tutorials must be updated
+- **Estimated scope:** ~100+ calls across the codebase (requires exact audit)
+
+#### F.5.2 Candidate Names
+
+| # | Name | Category | Pros | Cons |
+|---|------|----------|------|------|
+| 1 | `llookup` | Neologism (Lamb + lookup) | 🏆 Unique, short, memorable | Neologism requires learning |
+| 2 | `lookup` | Lookup | 🏆 Clear, key-search association | No lamb branding |
+| 3 | `lookup_path` | Lookup + path | 🏆 Precisely describes behavior | Longer than `lookup` |
+| 4 | `look` | Minimalism | 🏆 **Super-short** (from lookup) | May be too abstract |
+| 5 | `pick` | Pick | 🏆 Simple, "select" semantics | No path association |
+| 6 | `pick_path` | Pick + path | Precise | Longer than `pick` |
+| 7 | `get` | Get | 🏆 Pythonic classic (`dict.get()`) | May conflict with built-in |
+| 8 | `get_path` | Get + path | Precise, clear | Longer than `get` |
+| 9 | `resolve` | Resolve | 🏆 Professional tone | No path association |
+| 10 | `resolve_path` | Resolve + path | Precise | Longer than `resolve` |
+| 11 | `dig` | Dig | 🏆 Metaphorical ("dig deep") | Informal tone |
+| 12 | `dig_path` | Dig + path | Precise | Informal tone |
+| 13 | `lamb_lookup` | Lamb + lookup | Branding | Longer than `llookup` |
+| 14 | `lget` | Neologism (Lamb + get) | Short | May read as "el-get" |
+| 15 | `lookpath` | Neologism (look + path) | Fused, shorter than `lookup_path` | Neologism |
+
+#### F.5.3 Excluded Variants (By Requirement)
+
+| Name | Reason for Exclusion |
+|------|---------------------|
+| `fetch`, `lfetch`, `lamb_fetch` | ❌ Association with HTTP Fetch API (network requests) |
+| `access`, `laccess` | ❌ Association with `os.access()` (system call) |
+| `seek`, `lamb_seek` | ❌ Association with `file.seek()` (file I/O) |
+| `read`, `lamb_read` | ❌ Association with file I/O operations |
+| `shepherd`, `wool`, `graze` | ❌ Sheep metaphors (excluded by requirement) |
+| `extract_by_path`, `get_by_path` | ❌ Three-level combinations (excluded by requirement) |
+
+#### F.5.4 Comparison Matrix
+
+| Criterion | `llookup` | `lookup` | `lookup_path` | `look` | `pick` | `get` | `resolve` |
+|-----------|-----------|----------|---------------|--------|--------|-------|-----------|
+| **Brevity** | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **Clarity** | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **Path semantics** | ⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ |
+| **No conflicts** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐ | ⭐⭐⭐⭐ |
+| **Memorability** | ⭐⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐⭐ | ⭐⭐⭐ | ⭐⭐⭐ |
+| **Lamb branding** | ⭐⭐⭐⭐ | ⭐ | ⭐ | ⭐ | ⭐ | ⭐ | ⭐ |
+| **Total** | **23/30** | **20/30** | **22/30** | **17/30** | **18/30** | **19/30** | **21/30** |
+
+**Scoring:** ⭐⭐⭐⭐⭐ (5 = best) to ⭐ (1 = worst)
+
+#### F.5.5 Migration Examples (v3.x → v4.0)
+
+**Before (v3.x):**
+```python
+from lamb.utils import dpath_value
+
+# Simple extraction
+user_id = dpath_value(body, "user_id", str)
+
+# Nested path
+city = dpath_value(data, ["user", "profile", "city"], default="Unknown")
+
+# With type conversion
+age = dpath_value(form, "age", int)
+
+# With transformer
+from lamb.utils import transformers
+
+date_val = dpath_value(data, "birth_date", transform=partial(transformers.transform_date, __format="%Y-%m-%d"))
+```
+
+**After (v4.0) — Example with `llookup`:**
+```python
+from lamb.utils import llookup  # New name
+
+# Simple extraction
+user_id = llookup(body, "user_id", str)
+
+# Nested path
+city = llookup(data, ["user", "profile", "city"], default="Unknown")
+
+# With type conversion
+age = llookup(form, "age", int)
+
+# With transformer
+from lamb.utils import transformers
+
+date_val = llookup(data, "birth_date", transform=partial(transformers.transform_date, __format="%Y-%m-%d"))
+```
+
+**Migration script (automated):**
+```bash
+# Rename function calls
+grep -rl "dpath_value" --include="*.py" . | xargs sed -i 's/\bdpath_value\b/llookup/g'
+
+# Update imports
+grep -rl "from lamb.utils import.*dpath_value" --include="*.py" . | xargs sed -i 's/dpath_value/llookup/g'
+```
+
+#### F.5.6 Recommendation
+
+**Architect's recommendation:** `llookup` or `lookup_path`
+
+**Rationale:**
+- `llookup`: Unique, short, includes lamb branding, no conflicts with existing APIs
+- `lookup_path`: Maximally clear about behavior (lookup by path), no learning curve
+
+**Stakeholder consultation required:**
+- @python-dev — Implementation feasibility, naming conventions alignment
+- Framework users — Learning curve, clarity preferences
+- Technical writer — Documentation impact, migration guide complexity
+
+**Status:** ⏳ Pending stakeholder discussion
+
 ---
 
 ## G. Implementation & Release Strategy
@@ -486,6 +627,7 @@ Documentation will include:
 | 21 | Default for transform errors? | **TBD** (business logic fallback vs data quality) | ⏳ Implementation Decision |
 | 22 | inf/nan default behavior? | **TBD** (pass-through vs reject) | ⏳ Implementation Decision |
 | 23 | Dot notation support? | **Rejected** (legitimate JSON key, do not parse) | ✅ Approved |
+| 24 | Function renaming (`dpath_value` → `???`)? | **TBD** (see Section F.5 for candidates) | ⏳ Pending Stakeholder Discussion |
 
 ---
 
@@ -495,6 +637,7 @@ Documentation will include:
 - [ ] Audit existing projects for breaking change impact (grep scripts)
 - [ ] Update documentation (`docs/utils/dpath_value.md`)
 - [ ] Create migration guide with examples
+- [ ] **Task for stakeholders:** Function renaming discussion (Section F.5 — `dpath_value` → `???`)
 - [ ] Task for @python-dev: Feasibility review of unified engine architecture
 - [ ] Task for @test-engineer: Benchmark plan and stress test implementation
 - [ ] Task for @breaking-guard: Compatibility audit for breaking changes
@@ -511,7 +654,7 @@ Principal Python Framework Architect & Vladimir Konev
 November 26, 2026
 
 ### K.3 Last Updated
-November 30, 2026
+December 07, 2026 — Added Decision #24: Function renaming (`dpath_value` → `???`)
 
 ---
 
