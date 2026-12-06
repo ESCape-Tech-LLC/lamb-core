@@ -27,6 +27,16 @@
 ### A.2 Target Version
 **lamb vX.Y** — Specify version and whether it's MAJOR/MINOR/PATCH
 
+**Rationale for vX.Y (not other version):**
+- List specific reasons for version choice
+- For MAJOR: breaking changes, structural refactoring
+- For MINOR: new features, backward-compatible
+- For PATCH: bug fixes only
+
+**What is NOT breaking:**
+- List what remains backward compatible
+- Clarify scope of changes
+
 ### A.3 Annotation
 Brief description of the proposal essence (2-3 sentences)
 
