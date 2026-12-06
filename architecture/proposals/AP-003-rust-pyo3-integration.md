@@ -29,6 +29,14 @@
 ### A.2 Target Version
 **lamb v4.0** (MAJOR release) — This proposal introduces optional Rust extensions via PyO3. While designed to be backward-compatible (opt-in), it requires new build infrastructure and distribution strategy.
 
+**Rationale for v4.0 (not v3.x):**
+- **Build system change** — New `maturin` build backend (replaces pure Python build)
+- **Rust toolchain dependency** — Requires Rust compiler at install time (or pre-built wheels)
+- **Mixed Python/Rust distribution** — Platform-specific wheels (macOS ARM64/x86_64, Linux x86_64/aarch64)
+- **No Python fallback** — Rust is required dependency (compile-time error if toolchain missing)
+- **Architectural change** — Framework becomes hybrid Python/Rust library (new `lamb._rust` module)
+- **Per semantic versioning:** MAJOR for new build infrastructure and distribution model (even though public API unchanged)
+
 ### A.3 Annotation
 Proposal to introduce Rust (PyO3 + maturin) extensions for performance-critical components of the lamb framework, starting with `dpath_value` path traversal and type conversion logic. This proposal establishes the foundation for gradual performance optimization. **Rust will be compiled on install** (no Python fallback). The framework will become a **mixed Python/Rust library** requiring updated project structure (maturin build system, setup_tools integration).
 
@@ -97,6 +105,7 @@ All changes must meet the following requirements:
 - Preservation of public interfaces according to `LMB-08M001` (zero breaking changes)
 - CHANGELOG documentation according to `LMB-03M001`
 - Characterization tests before refactoring (per `🔴 LMB-08M002`)
+- Documentation updates per `🔴 LMB-09M001`
 - **Mixed library structure:** Framework becomes Python + Rust (maturin build system)
 - **Build on install:** Rust compiles during `pip install` (no pre-built wheels required, but recommended)
 - **No Python fallback:** Rust is required dependency (compile-time error if Rust toolchain missing)

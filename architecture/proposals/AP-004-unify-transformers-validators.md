@@ -30,6 +30,14 @@
 ### A.2 Target Version
 **lamb v4.0** (MAJOR release) — This proposal unifies `transformers` and `validators` modules with breaking changes to internal structure. Public API remains compatible via re-exports, but direct imports from `lamb.utils.transformers` or `lamb.utils.validators` will require migration.
 
+**Rationale for v4.0 (not v3.x):**
+- **Breaking change: Module structure** — `transformers.py` and `validators.py` deprecated (merged into `processing.py`)
+- **Breaking change: Function naming** — Old names (`transform_*`, `validate_*`, `v_*`) deprecated in favor of unified `tf_*` prefix
+- **Breaking change: Import paths** — Direct imports from `lamb.utils.transformers` or `lamb.utils.validators` emit `DeprecationWarning`
+- **New functionality** — `validate_json` with JSON Schema support, sized types (`tf_int16`, `tf_uint32`, etc.)
+- **Rust backend alignment** — Unified module structure required for AP-003 Rust integration
+- **Per semantic versioning:** MAJOR for breaking changes to import paths and function naming (even though re-exports preserve backward compatibility)
+
 ### A.3 Annotation
 Proposal to merge `lamb/utils/transformers.py` and `lamb/utils/validators.py` into a unified `lamb/utils/processing.py` module with integrated Rust backend (from AP-003). This unification reflects real-world usage patterns where transformers and validators are used together with `dpath_value`, and enables optimized Rust implementation for the combined pipeline. Includes new `tf_json` function for JSON string parsing with optional JSON Schema validation.
 
@@ -88,6 +96,7 @@ All changes must meet the following requirements:
 - **Backward compatibility:** Re-export all functions from old locations (v4.0 transition)
 - CHANGELOG documentation according to `LMB-03M001`
 - Characterization tests before refactoring (per `🔴 LMB-08M002`)
+- Documentation updates per `🔴 LMB-09M001`
 - **Rust integration:** Unified module must support Rust backend from AP-003
 - **dpath_value integration:** Support both `transform` and `validate` parameters
 - **JSON validation:** Include `validate_json` with optional JSON Schema support

@@ -28,7 +28,14 @@
 **In Review** — All decision points confirmed, awaiting stakeholder review before implementation.
 
 ### A.2 Target Version
-**lamb v3.x** (MINOR/PATCH release) — This proposal maintains backward compatibility via `__init__.py` re-exports.
+**lamb v3.x** (MINOR release) — This proposal maintains backward compatibility via `__init__.py` re-exports.
+
+**Rationale for v3.x (not v4.0):**
+- **No breaking changes to public API** — All 45 exported elements remain importable from `lamb.utils`
+- **New module structure is internal** — Refactoring affects file layout, not public interface
+- **Backward-compatible re-exports** — `lamb/utils/__init__.py` preserves existing imports
+- **Deprecation warnings only** — Legacy functions in `deprecated.py` emit warnings, don't break
+- **Per semantic versioning:** MINOR for new features (improved maintainability) without breaking changes
 
 ### A.3 Annotation
 Proposal to refactor the large `lamb/utils/__init__.py` file (1201 lines, 45 exported elements) by splitting it into logically related modules while maintaining backward compatibility through re-exports.
@@ -75,6 +82,7 @@ All changes must meet the following requirements:
 - **Preservation of all public interfaces** according to `LMB-08M001` (zero breaking changes)
 - CHANGELOG documentation according to `LMB-03M001`
 - Characterization tests for all 45 exported elements before refactoring (per `🔴 LMB-08M002`)
+- Documentation updates per `🔴 LMB-09M001`
 - Backward compatibility: `lamb/utils/__init__.py` must continue to work as entry point
 - **Dependency constraints:** `core.py` must remain free of cross-dependencies (only system + pyproject libraries)
 - **Structure flexibility:** Module structure may be adjusted during implementation if certain modules grow too large (>500 lines)
@@ -185,6 +193,12 @@ class TestLambUtilsCharacterization:
 ---
 
 ## F. Decisions Required
+
+This section contains all decisions requiring stakeholder approval before implementation.
+
+**For proposals with open decisions:** Use the format below with options and recommendations.
+
+**For proposals with approved decisions:** List each decision with its final outcome.
 
 All 10 decision points have been reviewed and approved:
 

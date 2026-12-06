@@ -29,6 +29,13 @@
 ### A.2 Target Version
 **lamb v4.0** (MAJOR release) — This proposal introduces optional Pydantic integration for `dpath_value`. While designed to be backward-compatible (opt-in), it adds a new optional dependency and requires careful integration with existing type conversion logic.
 
+**Rationale for v4.0 (not v3.x):**
+- **New optional dependency** — `pydantic>=2.0` added to `optional-dependencies.pydantic`
+- **New functionality** — Pydantic model support in `dpath_value()` (via `req_type` or `transform` parameter)
+- **New behavior** — Empty `key_path` (`None`, `""`, `[]`) now validates entire body (previously undefined)
+- **New error handling** — Pydantic `ValidationError` wrapped in `InvalidParamValueError` with `error_details`
+- **Per semantic versioning:** MAJOR for new optional dependency and new `dpath_value` behavior (even though existing calls unchanged)
+
 ### A.3 Annotation
 Proposal to add Pydantic model support to `dpath_value()` for structured data validation and parsing. This enables users to extract and validate nested data structures using Pydantic models, either for the entire request body (empty `key_path`) or for nested fields (specific `key_path`). Two integration approaches are considered: (1) Pydantic as `req_type` parameter, or (2) Pydantic as transformer function.
 
@@ -95,6 +102,7 @@ All changes must meet the following requirements:
 - Preservation of public interfaces according to `LMB-08M001` (zero breaking changes)
 - CHANGELOG documentation according to `LMB-03M001`
 - Characterization tests before refactoring (per `🔴 LMB-08M002`)
+- Documentation updates per `🔴 LMB-09M001`
 - **Optional dependency:** Pydantic must be optional (not in runtime dependencies)
 - **Backward compatibility:** Existing `dpath_value` calls must work unchanged
 - **Error handling:** Pydantic validation errors must be wrapped in `InvalidParamValueError`

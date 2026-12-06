@@ -29,6 +29,14 @@
 ### A.2 Target Version
 **lamb v4.0** (MAJOR release) — This proposal contains breaking changes and requires a major version bump per semantic versioning.
 
+**Rationale for v4.0 (not v3.x):**
+- **Breaking change: Default semantics** — `default` parameter now applies to missing key ONLY (not type conversion errors)
+- **Breaking change: Lossy conversion rejected** — Silent truncations (e.g., `float(1.99)` → `int` → `1`) now raise `InvalidParamValueError`
+- **Breaking change: dpath syntax** — Dot notation (`"a.b.c"`) no longer parsed as nested access (use slash notation `"a/b/c"` or list format)
+- **Breaking change: Engine unification** — `LAMB_DPATH_DICT_ENGINE` setting removed (dual-engine architecture deprecated)
+- **Breaking change: Dependency removal** — `dpath` library removed from runtime dependencies (moved to `optional-dependencies.legacy`)
+- **Per semantic versioning:** MAJOR for breaking changes to public API behavior
+
 ### A.3 Annotation
 Proposal to unify the dpath dictionary extraction engine, introduce strict type conversion with loss detection, add sized type validation via transformers, and simplify configuration by removing the dual-engine architecture.
 
@@ -72,6 +80,7 @@ All changes must meet the following requirements:
 - Preservation of public interfaces according to `LMB-08M001` (except documented breaking changes)
 - CHANGELOG documentation according to `LMB-03M001`
 - Characterization tests before refactoring (per `🔴 LMB-08M002`)
+- Documentation updates per `🔴 LMB-09M001`
 
 ---
 
