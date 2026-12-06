@@ -1,8 +1,12 @@
 # AP-007: WebSocket Middleware for Django Channels
 
-> **Target Version: v4.0** — This proposal introduces new functionality with breaking changes to settings and module structure.
-> 
-> **Alternative: v3.8 (MINOR)** — This proposal **may be considered for v3.8** (MINOR release) if breaking changes are deferred to v4.0. No radical breaking changes to public API — re-exports preserve backward compatibility. Settings changes and module refactoring can be deferred to v4.0, allowing WebSocket middleware functionality to ship earlier as v3.8 feature release.
+> **Target Version: v3.8 / v4.0** — This proposal introduces new WebSocket middleware module with breaking changes to settings and module structure.
+>
+> **v3.8 (MINOR — Recommended):** Ship WebSocket middleware + breaking changes together. Breaking changes are **acceptable for v3.8** due to zero/minimal real-world usage (zero usage for deprecated settings, precedent exists for minor-version breaking changes in lamb repository).
+>
+> **v4.0 (MAJOR — Organizational preference):** Same scope as v3.8. Slower delivery for semantic versioning purity only.
+>
+> **Decision type:** **Organizational** (release timeline, versioning semantics) — **NOT technical** (both paths are technically acceptable).
 
 ## Table of Contents
 
