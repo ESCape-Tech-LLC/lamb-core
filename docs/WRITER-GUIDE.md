@@ -3,8 +3,9 @@
 **Purpose:** Quality standards and values for Lamb framework documentation.
 
 **Status:** Active  
-**Last Updated:** 2026-12-02  
-**Next Review:** Q1 2027
+**Last Updated:** 2026-12-11  
+**Next Review:** Q1 2027  
+**Rule System:** Two-level — global rules in `AGENTS.md`, domain rules `DOC-001`–`DOC-204` in `.opencode/agents/technical-writer.md` (this file is enforced via `🔴 DOC-101`)
 
 ---
 
@@ -105,12 +106,12 @@ that are available to users. It is important to note that...
 | **Best Practices** | 5% | 90% | 90% |
 
 **Overall Target:** 90/100  
-**Current Score:** 89/100
+**Current Score:** 90/100
 
 **Calculation:**
 ```
 Score = Σ(Criterion × Weight)
-Example: 85%×0.25 + 95%×0.25 + 95%×0.20 + 90%×0.15 + 85%×0.10 + 90%×0.05 = 89.5%
+Example: 85%×0.25 + 95%×0.25 + 95%×0.20 + 90%×0.15 + 85%×0.10 + 90%×0.05 = 90.5%
 ```
 
 ---
@@ -147,7 +148,7 @@ Example: 85%×0.25 + 95%×0.25 + 95%×0.20 + 90%×0.15 + 85%×0.10 + 90%×0.05 =
 **Example:**
 ```python
 # ✅ Good
-from lamb.utils import validate_email
+from lamb.utils.validators import validate_email
 
 email = validate_email("user@example.com")
 
@@ -227,8 +228,9 @@ email = validate_email(data.get("email"))
 ### At Session Start
 
 1. **Read this file** — Understand quality standards
-2. **Check current metrics** — Review coverage analysis
-3. **Prioritize gaps** — Focus on high-impact improvements
+2. **Read `lamb/` source** — Verify APIs before documenting (`DOC-004`)
+3. **Check current metrics** — Review coverage analysis
+4. **Prioritize gaps** — Focus on high-impact improvements
 
 ### During Session
 
@@ -242,7 +244,7 @@ email = validate_email(data.get("email"))
 1. **Verify code accuracy** — Match actual implementation
 2. **Check cross-references** — No broken links
 3. **Ensure no redundancy** — Single source of truth
-4. **Update summary** — DOCS_UPDATE_SUMMARY.md
+4. **Update CHANGELOG** — via `@lamb-changelog-collect` skill (`DOC-201`–`DOC-204`)
 
 ---
 
@@ -273,7 +275,9 @@ Update documentation when:
 
 ### Related Files
 
-- `AGENTS.md` — Agent workflow rules
+- `AGENTS.md` — Global agent rules (two-level rule system)
+- `.opencode/agents/technical-writer.md` — Domain rules (`DOC-001`–`DOC-204`) and role workflow
+- `.opencode/AGENT_TEMPLATE.md` — Role file template
 - `CHANGELOG.md` — Version history
 - `pyproject.toml` — Project metadata
 
@@ -306,8 +310,9 @@ Before major releases:
 | 2026-12-02 | Integration depth | 97/100 | 80% |
 | 2026-12-02 | Comprehensive analysis | 87/100 | 82% |
 | 2026-12-02 | Final updates | 89/100 | 85% |
+| 2026-12-11 | Two-level rule system alignment; fixed example import and score arithmetic | 90/100 | 85% |
 
 ---
 
 **Owner:** `@technical-writer`  
-**Stakeholders:** `@developer`, `@architect`, `@test-engineer`
+**Stakeholders:** `@developer`, `@architect`, `@test-engineer`, `@breaking-guard`, `@agents-maintainer`

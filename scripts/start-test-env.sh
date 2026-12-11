@@ -144,14 +144,17 @@ echo "   - test-bucket-private (private)"
 echo "   - test-bucket-public (public read)"
 echo ""
 
-# Create test topics in Kafka (optional)
+# Create test topics in Kafka (the environment contract promises `test-topic`)
 echo "📬 Creating Kafka test topics..."
-docker compose -f "$COMPOSE_FILE" exec -T kafka /opt/kafka/bin/kafka-topics.sh \
-    --bootstrap-server localhost:39092 \
+if ! docker compose -f "$COMPOSE_FILE" exec -T kafka-1 /opt/kafka/bin/kafka-topics.sh \
+    --bootstrap-server localhost:9092 \
     --create --if-not-exists \
     --topic test-topic \
     --partitions 3 \
-    --replication-factor 1 2>/dev/null || true
+    --replication-factor 1; then
+    echo "❌ Failed to create Kafka topic 'test-topic'" >&2
+    exit 1
+fi
 echo "✅ Kafka topics created"
 echo ""
 

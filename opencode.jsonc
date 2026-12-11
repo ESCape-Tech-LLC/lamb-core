@@ -19,18 +19,22 @@
     { "action": "read",                                   "resource": "*",                                     "effect": "allow" },
     { "action": "glob",                                   "resource": "*",                                     "effect": "allow" },
     { "action": "grep",                                   "resource": "*",                                     "effect": "allow" },
-    { "action": "list",                                   "resource": "*",                                     "effect": "allow" },
-    { "action": "grep",                                   "resource": "*",                                     "effect": "allow" },
 
-    // --- Edit/Write: Deny all by default ---
+    // --- Edit: Deny all by default (V2: write/patch are covered by `edit`) ---
     { "action": "edit",                                   "resource": "*",                                     "effect": "deny" },
-    { "action": "write",                                  "resource": "*",                                     "effect": "deny" },
 
-    // --- Edit/Write/Read: .env files require confirmation (all locations) ---
-    // NOTE: placed AFTER the wildcard deny, so last-match-wins yields "ask", not "deny"
-    { "action": "edit",                                   "resource": "**/.env*",                              "effect": "ask" },
-    { "action": "write",                                  "resource": "**/.env*",                              "effect": "ask" },
-    { "action": "read",                                   "resource": "**/.env*",                              "effect": "ask" },
+    // --- Edit/Read: .env files require confirmation (root + nested) ---
+    // NOTE: `*` spans `/`, so `*.env*` matches `.env` and `app/.env` alike.
+    // Placed AFTER the wildcard deny, so last-match-wins yields "ask", not "deny"
+    { "action": "edit",                                   "resource": "*.env*",                                "effect": "ask" },
+    { "action": "read",                                   "resource": "*.env*",                                "effect": "ask" },
+
+    // --- Explicit .env exceptions (last-match-wins overrides the ask above) ---
+    // .env.test: committed fixture, dummy localhost credentials only
+    { "action": "edit",                                   "resource": ".env.test",                             "effect": "allow" },
+    { "action": "read",                                   "resource": ".env.test",                             "effect": "allow" },
+    // Aligned with OpenCode base defaults: env example templates are readable
+    { "action": "read",                                   "resource": "*.env.example",                         "effect": "allow" },
 
     // --- External directories: access requires confirmation ---
     { "action": "external_directory",                     "resource": "*",                                     "effect": "ask" },
@@ -49,9 +53,8 @@
     // --- Shell: Deny all by default (last match wins) ---
     { "action": "shell",                                  "resource": "*",                                     "effect": "deny" },
     // --- Shell: Git read-only (safe operations for all agents) ---
-    { "action": "shell",                                  "resource": "git status",                            "effect": "allow" },
+    // NOTE: a pattern ending in " *" also matches the bare command
     { "action": "shell",                                  "resource": "git status *",                          "effect": "allow" },
-    { "action": "shell",                                  "resource": "git diff",                              "effect": "allow" },
     { "action": "shell",                                  "resource": "git diff *",                            "effect": "allow" },
     { "action": "shell",                                  "resource": "git log *",                             "effect": "allow" },
     { "action": "shell",                                  "resource": "git show *",                            "effect": "allow" },
@@ -59,11 +62,8 @@
     // --- Shell: Text processing (read-only, safe for all agents) ---
     { "action": "shell",                                  "resource": "tail *",                                "effect": "allow" },
     { "action": "shell",                                  "resource": "head *",                                "effect": "allow" },
-    { "action": "shell",                                  "resource": "wc",                                    "effect": "allow" },
     { "action": "shell",                                  "resource": "wc *",                                  "effect": "allow" },
-    { "action": "shell",                                  "resource": "sort",                                  "effect": "allow" },
     { "action": "shell",                                  "resource": "sort *",                                "effect": "allow" },
-    { "action": "shell",                                  "resource": "uniq",                                  "effect": "allow" },
     { "action": "shell",                                  "resource": "uniq *",                                "effect": "allow" },
     // --- Shell: Basic utilities (safe for all agents) ---
     { "action": "shell",                                  "resource": "ls *",                                  "effect": "allow" },
@@ -73,8 +73,8 @@
     { "action": "shell",                                  "resource": "dirname *",                             "effect": "allow" },
     { "action": "shell",                                  "resource": "basename *",                            "effect": "allow" },
     // --- Shell: Temporary file cleanup ---
+    // NOTE: "*" spans "/", so `rm tmp_docs/*` also covers nested paths
     { "action": "shell",                                  "resource": "rm tmp_docs/*",                         "effect": "allow" },
-    { "action": "shell",                                  "resource": "rm tmp_docs/**/*",                      "effect": "allow" },
     { "action": "shell",                                  "resource": "rm -rf tmp_docs/*",                     "effect": "allow" },
     { "action": "shell",                                  "resource": "rmdir tmp_docs/*",                      "effect": "allow" }
   ]

@@ -1,17 +1,6 @@
 ---
 name: lamb-docker-orchestrate
 description: Docker orchestration skill for lamb — start, stop, and health-check the test environment (docker-compose.test.yml)
-status: draft
----
-
-# ⚠️ DRAFT SKILL — UNVERIFIED
-
-**Status:** Draft (not yet debugged)  
-**Created:** 2026-12-11  
-**Verification:** Pending
-
-> This skill has been drafted during agent-config migration but not yet debugged in production. Use with caution and report any issues.
-
 ---
 
 # Lamb Docker Orchestrate Skill
@@ -78,7 +67,7 @@ After `start`, the script already verifies all services. Manual spot-checks:
 - PostgreSQL: `docker compose -f docker-compose.test.yml exec postgres pg_isready -U lamb_test`
 - Valkey: `docker compose -f docker-compose.test.yml exec valkey valkey-cli -a testpass123 ping`
 - MinIO: `curl http://localhost:39000/minio/health/live`
-- Kafka: `docker compose -f docker-compose.test.yml exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:39092 --list`
+- Kafka: `docker compose -f docker-compose.test.yml exec kafka-1 /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list`
 
 ## Run Tests Against the Environment
 
@@ -96,6 +85,6 @@ uv run pytest tests/ -v --cov=lamb --cov-report=html
 
 ## Post-Activation TODO
 
-- [ ] Debug the skill end-to-end (start/stop/health on a clean machine)
-- [ ] Decide shell permissions: `./scripts/*.sh` currently denied by baseline `shell "*": deny` — add role allows (developer/test-engineer) if agents should run the scripts directly
-- [ ] Promote `status: draft` → active and update the `developer.md` A.2 TODO note
+- [x] Debug the skill end-to-end (start/stop/health on a clean machine) — 2026-12-11, all scenarios green
+- [x] Decide shell permissions — `./scripts/*` and `docker compose -f docker-compose.test.yml *` allowed for developer/test-engineer (2026-12-11)
+- [x] Promote `status: draft` → active and update the `developer.md` A.2 TODO note (2026-12-11)

@@ -2,30 +2,53 @@
 
 ## [Unreleased]
 
+**Breaking Changes:**
+
+- break: `pyproject` - Python 3.14+ only (`requires-python` >=3.13 → >=3.14); 3.13 classifier dropped
+
 **AI:**
 
-- ai: `agents` - 5 roles introduced (`architect`, `test-engineer`, `python-dev`, `breaking-guard`, `technical-writer`) with permissions and modes of operation
-- ai: `agents rules` - general rules revised, status model and collaboration workflow defined
+- ai: `agents` - 6 roles introduced (`architect`, `developer`, `test-engineer`, `breaking-guard`, `technical-writer`, `agents-maintainer`) with permissions and modes of operation
+- ai: `agents rules` - migrated to two-level rule system (global `LMB-*` + domain `{ROLE}-*`, OpenCode v2 format); general rules revised, status model and collaboration workflow defined
+- ai: `agents rules` - local references introduced for reference projects (`LMB-11`; `.local-references.md` gitignored)
+- ai: `agents` - permission rules reordered for correct last-match-wins semantics
+- ai: `agents` - docker compose test and `./scripts/*` shell permissions granted to developer/test-engineer *(uncommitted)*
+- ai: `commands` - `lamb-agents-audit` revised; `lamb-tmp-cleanup` command added
 - ai: `changelog skill` - add with intelligent three-source merge (git commits + diffs + existing content)
+- ai: `docker-orchestrate skill` - promoted from draft to ACTIVE after end-to-end debugging; Kafka bootstrap check fixed *(uncommitted)*
 - ai: `opencode` - remove opencode.json (not respected in Air)
 
 **Refactoring:**
 
-- ref: `architecture` - proposals structure and rules updated and revised
+- ref: `architecture` - proposals structure and rules updated and revised; AP-001 (dpath value enhancement), AP-002 (lamb.utils split), AP-006/007; JSON validator split into separate proposal; registry updated
 - ref: `contributing` - guideline updated
 - ref: `changelog` - update changelog
+
+**Dependencies:**
+
+- dep: `pyproject` - `aioredis` removed from runtime dependencies (unused; code uses `redis.asyncio`)
+- dep: `pyproject` - `ipykernel` added to runtime dependencies
+
+**Bug Fixes:**
+
+- fix: `scripts/wait-for-healthy` - fix `set -e` pitfalls (bare `shift`, `state` shadowing); add undeterminable-health error branch *(uncommitted)*
+- fix: `scripts/start-test-env` - Kafka topic creation via `kafka-1:9092`; fail loudly instead of silent skip *(uncommitted)*
 
 **Tests:**
 
 - tests: `infrastructure` - add Docker Compose harness with health checks for integration testing
 - tests: `coverage` - add initial tests for transformers, core utils, dpath; improve unit/integration/performance coverage
 - tests: `settings` - fix settings and infra configurations; exclude legacy temporal tests
-- tests: `dependencies` - add `coverage` dependency for test reporting
+- tests: `dependencies` - dev group extended: `coverage`, `pytest-asyncio`, `pytest-cov`, `psycopg`, `faststream`, `asyncpg` for test reporting
+- tests: `config` - pytest strict markers/config addopts, markers registry, coverage run/report config in pyproject
 
 **Documentation:**
 
 - docs: `README.md` - completely rewritten with updated sections (Database, Celery, Kafka, ASGI runners)
 - docs: `technical` - deeply revised and actualized; add writer guideline
+- docs: `dpath` - `lamb/utils/dpath.py` docstrings expanded (Args/Returns/Raises/Examples for all engines)
+- docs: `logo` - add project logo (`logo.svg`)
+- docs: `WRITER-GUIDE` - link two-level rule system (`DOC-001`–`DOC-204`); quality score updated *(uncommitted)*
 - docs: `LICENSE` - add MIT license file
 - docs: `CHANGELOG` - restore historical entries in `CHANGELOG_OLD.md`
 

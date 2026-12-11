@@ -16,7 +16,14 @@ set -e
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.test.yml}"
 
 service_name=$1
-shift
+
+# Only shift when a positional parameter exists: a bare `shift` with $# = 0
+# fails under `set -e` and would terminate the script before the usage
+# message at the bottom runs
+if [ "$#" -gt 0 ]; then
+    shift
+fi
+
 timeout=$1
 
 default_timeout=120
@@ -47,16 +54,22 @@ RETURN_ERROR=99
 
 function get_health_state {
     local container_id
+    # `state` must be local: wait_for keeps the numeric return code in its own
+    # `state` variable — a global assignment here would clobber it with the
+    # health-status string on the success path (BUG-1b, found at runtime)
+    local state
     container_id=$(docker compose -f "$COMPOSE_FILE" ps -q "${service_name}")
     
     if [ -z "${container_id}" ]; then
         return ${RETURN_ERROR}
     fi
     
-    state=$(docker inspect -f '{{ .State.Health.Status }}' "${container_id}" 2>/dev/null)
-    return_code=$?
-    
-    if [ ! ${return_code} -eq 0 ]; then
+    # `|| state=""` keeps a failed inspect from tripping `set -e` (a failing
+    # command substitution in an assignment propagates its exit status); an
+    # empty result also covers containers without a healthcheck section
+    state=$(docker inspect -f '{{ .State.Health.Status }}' "${container_id}" 2>/dev/null) || state=""
+
+    if [ -z "${state}" ]; then
         return ${RETURN_ERROR}
     fi
     
@@ -75,8 +88,10 @@ function wait_for {
     echo "⏳ Waiting for '${service_name}' to be healthy (max ${timeout}s)..."
     
     for i in $(seq 1 ${timeout}); do
-        get_health_state
-        state=$?
+        # `|| state=$?` captures the health state without tripping `set -e`
+        # (a bare failing call would terminate the script before the checks below)
+        state=0
+        get_health_state || state=$?
         
         if [ ${state} -eq ${RETURN_HEALTHY} ]; then
             echo "✅ '${service_name}' is healthy after ${i}s"
@@ -86,6 +101,9 @@ function wait_for {
             echo "   Logs:" >&2
             docker compose -f "$COMPOSE_FILE" logs "${service_name}" >&2
             exit 1
+        elif [ ${state} -eq ${RETURN_ERROR} ]; then
+            echo "❌ Cannot determine health state of '${service_name}' (no container / service not running?)" >&2
+            exit 99
         fi
         
         # Progress indicator every 5 seconds

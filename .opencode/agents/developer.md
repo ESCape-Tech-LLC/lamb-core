@@ -36,6 +36,12 @@ permissions:
   - action: shell
     resource: "cargo test *"
     effect: allow
+  - action: shell
+    resource: "docker compose -f docker-compose.test.yml *"
+    effect: allow
+  - action: shell
+    resource: "./scripts/*"
+    effect: allow
 
   # --- Subagents: Delegate to specialized roles ---
   - action: subagent
@@ -69,7 +75,7 @@ Follow `AGENTS.md` strictly.
 - `🔴 DEV-101`: MUST manage test environment lifecycle through `scripts/` (`start-test-env.sh`, `stop-test-env.sh`, `wait-for-healthy.sh`, `sentinel-entrypoint.sh`) — no ad-hoc docker compose mutations
 - `🔴 DEV-102`: MUST verify Docker services healthy before integration tests (`scripts/wait-for-healthy.sh`)
 
-> 💡 **TODO:** Orchestration skill draft exists at `.opencode/skills/lamb-docker-orchestrate/SKILL.md` (`status: draft`); promote to ACTIVE after debugging. `DEV-101` remains binding until then.
+> 💡 **NOTE:** Orchestration skill at `.opencode/skills/lamb-docker-orchestrate/SKILL.md` is **ACTIVE** (debugged 2026-12-11, all scenarios verified). `DEV-101`/`DEV-102` remain binding — scripts are the sanctioned lifecycle path.
 
 **A.3. Rust Offloading Rules:**
 - `🔴 DEV-201`: MUST NOT use `.unwrap()` or `.expect()` on user-derived input in Rust extensions; preserve exact Python type coercions and exception classes

@@ -33,7 +33,10 @@ permissions:
     resource: "uv run ruff check --fix tests*"
     effect: allow
   - action: shell
-    resource: "docker compose ps"
+    resource: "docker compose -f docker-compose.test.yml *"
+    effect: allow
+  - action: shell
+    resource: "./scripts/*"
     effect: allow
 
   # --- Subagents: Allow for specialized tasks ---
