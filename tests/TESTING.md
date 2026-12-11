@@ -6,6 +6,7 @@
 - Each test should clearly express intent and expected outcomes
 - Failing tests should provide actionable diagnostic information
 - Test design should follow Arrange-Act-Assert pattern with clear comments
+- **CLI discipline:** `grep`, `rg`, and `tee` are intentionally absent from agent shell allow-lists — `grep`/`rg` could exfiltrate `.env` contents through piped output, and `tee` is a write-bypass around edit permissions. Use native pytest flags (`-q`, `--tb=short`, `-x`, `-k`) to filter and shorten output
 
 ## Test Structure
 

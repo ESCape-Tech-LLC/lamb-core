@@ -17,13 +17,12 @@ This skill safely updates the `[Unreleased]` section in `CHANGELOG.md` by intell
 
 | Rule | Requirement | Implementation |
 |------|-------------|----------------|
-| `🔴 LMB-03M001` | Edit [Unreleased] only | Never modify released sections (below `---`) |
-| `🔴 LMB-03M002` | Use standard categories | Features, Bug Fixes, Refactoring, Breaking Changes, Deprecations, Documentation, Dependencies, Chores, Tools |
-| `🔴 LMB-03M003` | Format: `- type: \`module\` - description` | All entries formatted exactly |
-| `🔴 LMB-03M004` | Insert at top of Unreleased | New entries placed after header, merged with existing |
-| `🔴 LMB-02M002` | Read file fresh before modify | Phase 2 re-reads CHANGELOG.md before write |
-| `🔴 LMB-02M009` | Notify if file already edited | Check if CHANGELOG modified in current session |
-| `🔴 LMB-99M006-007` | Explicit confirmation | Phase 1 requires user "yes" before Phase 2 |
+| `🔴 DOC-201` | Edit [Unreleased] only | Never modify released sections (below `---`) |
+| `🔴 DOC-202` | Use standard categories | Features, Bug Fixes, Refactoring, Breaking Changes, Deprecations, Documentation, Dependencies, Chores, Tools |
+| `🔴 DOC-203` | Format: `- type: \`module\` - description` | All entries formatted exactly |
+| `🔴 DOC-204` | Insert at top of Unreleased | New entries placed after header, merged with existing |
+| `🔴 LMB-02M003` | Read file fresh before modify | Phase 2 re-reads CHANGELOG.md before write |
+| `🔴 LMB-99M005`, `🔴 LMB-99M006` | Explicit confirmation | Phase 1 requires user "yes" before Phase 2 |
 
 ## Three-Source Merge Strategy
 
@@ -111,7 +110,7 @@ Preserve: All existing entries below new ones
 
 ### Phase 1: Analysis and Proposal
 
-1. **Read CHANGELOG.md fresh from disk** (`🔴 LMB-02M002`)
+1. **Read CHANGELOG.md fresh from disk** (`🔴 LMB-02M003`)
 2. **Parse [Unreleased] section** — extract existing entries
 3. **Find last release tag** — `git describe --tags --abbrev=0`
 4. **Analyze git history** — commits + diffs since tag
@@ -125,14 +124,14 @@ Preserve: All existing entries below new ones
    - Full preview of resulting [Unreleased] section
 10. **Request explicit confirmation**: "Apply these changes to CHANGELOG.md? [yes/no]"
 
-### Phase 2: Apply Changes (`🔴 LMB-99M007`)
+### Phase 2: Apply Changes (`🔴 LMB-99M006`)
 
-**Pre-flight Check (`🔴 LMB-02M002`):**
+**Pre-flight Check (`🔴 LMB-02M003`):**
 1. **Re-read CHANGELOG.md from disk** — verify no changes since Phase 1
 2. **If file changed:** Abort: "CHANGELOG.md was modified. Re-run analysis?"
 3. **If file unchanged:** Proceed with write
 4. **Insert formatted block** at top of `[Unreleased]` (after header)
-5. **Preserve all existing content** — never recreate file (`🔴 LMB-03M004`)
+5. **Preserve all existing content** — never recreate file (`🔴 DOC-204`)
 
 **Post-application:**
 1. Show confirmation with inserted entries

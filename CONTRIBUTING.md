@@ -2,11 +2,11 @@
 
 First off, thank you for considering contributing to Lamb! This document provides guidelines to help you contribute effectively while maintaining our development standards and practices.
 
-**For AI Agents:** This project uses OpenCode agents with specialized roles. See the [Agent Roles](#agent-roles) section below.
+**For AI Agents:** This project uses OpenCode agents with specialized roles. See the [AI Agent Assistance](#ai-agent-assistance-optional) section below and the global rule grid in `AGENTS.md`.
 
 ## Setup
 
-**Python Version:** Ensure your Python version matches `.python-version` in the repository root. This file must match `requires-python` in `pyproject.toml` (🔴 LMB-04M006). Do not modify `.python-version` without explicit user confirmation (🔴 LMB-04M007).
+**Python Version:** Ensure your Python version matches `.python-version` in the repository root. This file must match `requires-python` in `pyproject.toml`. Do not modify `.python-version` without explicit user confirmation.
 
 ```bash
 # Clone repository
@@ -46,8 +46,8 @@ git checkout -b feature/your-feature-name
 - Add comprehensive tests for new features
 - Update existing tests when modifying functionality
 - Ensure all tests pass before submitting changes
-- **Integration tests:** Use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) — not mocks (🟢 LMB-09S008)
-- **Test philosophy:** See [TESTING.md](TESTING.md) for detailed guidelines
+- **Integration tests:** Use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) — not mocks (`TEST-003`)
+- **Test philosophy:** See [tests/TESTING.md](tests/TESTING.md) for detailed guidelines
 
 #### Documentation Updates
 - Update or create documentation for all public APIs
@@ -67,16 +67,20 @@ uv run pytest -m unit
 uv run pytest -m integration
 ```
 
-Before running integration tests, ensure Docker services are running:
-```bash
-# Start required services using test configuration
-docker-compose -f docker-compose.test.yml up -d postgres valkey minio kafka
+Before running integration tests, ensure Docker services are running. The test environment is managed exclusively through the canonical scripts (`DEV-101`/`TEST-101` — no ad-hoc docker compose mutations):
 
-# Verify services are healthy
-docker-compose -f docker-compose.test.yml ps
+```bash
+# Start the test environment (clean init: containers, volumes, Valkey cluster, MinIO buckets, Kafka topics)
+./scripts/start-test-env.sh
+
+# Verify services are healthy before integration tests (DEV-102/TEST-102)
+./scripts/wait-for-healthy.sh postgres 120
+
+# Stop the environment when done
+./scripts/stop-test-env.sh
 ```
 
-**Test Philosophy:** Integration tests MUST use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) — not mocks (🟢 LMB-09S008, 🟢 LMB-07S002). See [TESTING.md](TESTING.md) for detailed guidelines.
+**Test Philosophy:** Integration tests MUST use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) — not mocks (`TEST-003`). See [tests/TESTING.md](tests/TESTING.md) for detailed guidelines.
 
 ### 4. Code Quality
 
@@ -126,7 +130,7 @@ git add .
 git commit -m "feat: description"
 ```
 
-**For AI Agents:** Agents follow 🔴 LMB-01M001–LMB-01M004:
+**For AI Agents:** Agents follow `🔴 LMB-01M001`, `🔴 LMB-01M002`, `🔴 LMB-01M003`, `🔴 LMB-01M004`:
 - No `git commit`, `push`, `add`, or any VCS mutation
 - Git read-only: `status`, `diff`, `log` only
 - Leave files unstaged for manual review/commit in PyCharm
@@ -215,8 +219,8 @@ cargo test && uv run pytest -q --tb=short
 ```
 
 **Rules:**
-- 🔴 LMB-08M002: Never port a module to Rust without characterization tests in `pytest` first
-- 🔴 LMB-08M003: Never use `.unwrap()` or `.expect()` on user-derived input in Rust extensions
+- `🔴 DEV-004`: Never port a module to Rust without characterization tests in `pytest` first
+- `🔴 DEV-201`: Never use `.unwrap()` or `.expect()` on user-derived input in Rust extensions
 
 
 ## AI Agent Assistance (Optional)
@@ -228,6 +232,7 @@ This project provides specialized agent roles for developers using OpenCode. The
 - **Test Engineer** — Test planning and implementation
 - **Breaking Guard** — Compatibility verification
 - **Technical Writer** — Documentation updates
+- **Agents Maintainer** — Agent configuration and rule system maintenance
 
 These roles are **optional** and designed for OpenCode users. Developers using other AI assistants or working manually should follow the same principles:
 - Separate concerns (architecture, implementation, testing, documentation)
@@ -235,7 +240,7 @@ These roles are **optional** and designed for OpenCode users. Developers using o
 - Update documentation for all public interfaces
 - Ensure comprehensive test coverage
 
-For OpenCode-specific configuration, see `AGENTS.md`.
+For OpenCode-specific configuration, see `AGENTS.md` and `.opencode/agents/`.
 
 ## Questions
 

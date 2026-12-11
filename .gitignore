@@ -95,6 +95,10 @@ celerybeat-schedule.db
 celerybeat-schedule
 celerybeat-schedule*
 
+# def: opencode machine-local config (per-developer paths; shared policy lives in root opencode.jsonc)
+.opencode/opencode.jsonc
+.opencode/opencode.json
+
 # def: locks
 # yeap, now we ignore locks
 Cargo.lock

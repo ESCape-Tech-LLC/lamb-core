@@ -310,4 +310,4 @@ Before major releases:
 ---
 
 **Owner:** `@technical-writer`  
-**Stakeholders:** `@python-dev`, `@architect`, `@test-engineer`
+**Stakeholders:** `@developer`, `@architect`, `@test-engineer`

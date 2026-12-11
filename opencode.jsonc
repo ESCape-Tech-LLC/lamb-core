@@ -1,0 +1,82 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // ===========================================================================
+  // GLOBAL SETTINGS
+  // ===========================================================================
+  "instructions": [
+    "AGENTS.md",
+    "architecture/overview.md"
+  ],
+  // ===========================================================================
+  // GLOBAL PERMISSIONS (default for all agents)
+  // ===========================================================================
+  // Shared policy only. Machine-specific settings (MCP endpoints, local paths)
+  // live in .opencode/opencode.jsonc (gitignored, per-developer).
+  // NOTE: OpenCode uses LAST match wins — broad rule first, specific allows after.
+  // ===========================================================================
+  "permissions": [
+    // --- Read access (all agents need to read project files) ---
+    { "action": "read",                                   "resource": "*",                                     "effect": "allow" },
+    { "action": "glob",                                   "resource": "*",                                     "effect": "allow" },
+    { "action": "grep",                                   "resource": "*",                                     "effect": "allow" },
+
+    // --- Shell: Git read-only (safe operations for all agents) ---
+    { "action": "shell",                                  "resource": "git status",                            "effect": "allow" },
+    { "action": "shell",                                  "resource": "git status *",                          "effect": "allow" },
+    { "action": "shell",                                  "resource": "git diff",                              "effect": "allow" },
+    { "action": "shell",                                  "resource": "git diff *",                            "effect": "allow" },
+    { "action": "shell",                                  "resource": "git log *",                             "effect": "allow" },
+    { "action": "shell",                                  "resource": "git show *",                            "effect": "allow" },
+    { "action": "shell",                                  "resource": "git describe *",                        "effect": "allow" },
+
+    // --- Shell: Text processing (read-only, safe for all agents) ---
+    { "action": "shell",                                  "resource": "tail *",                                "effect": "allow" },
+    { "action": "shell",                                  "resource": "head *",                                "effect": "allow" },
+    { "action": "shell",                                  "resource": "wc",                                    "effect": "allow" },
+    { "action": "shell",                                  "resource": "wc *",                                  "effect": "allow" },
+    { "action": "shell",                                  "resource": "sort",                                  "effect": "allow" },
+    { "action": "shell",                                  "resource": "sort *",                                "effect": "allow" },
+    { "action": "shell",                                  "resource": "uniq",                                  "effect": "allow" },
+    { "action": "shell",                                  "resource": "uniq *",                                "effect": "allow" },
+
+    // --- Shell: Basic utilities (safe for all agents) ---
+    { "action": "shell",                                  "resource": "ls *",                                  "effect": "allow" },
+    { "action": "shell",                                  "resource": "pwd",                                   "effect": "allow" },
+    { "action": "shell",                                  "resource": "echo *",                                "effect": "allow" },
+    { "action": "shell",                                  "resource": "which *",                               "effect": "allow" },
+    { "action": "shell",                                  "resource": "dirname *",                             "effect": "allow" },
+    { "action": "shell",                                  "resource": "basename *",                            "effect": "allow" },
+
+    // --- Shell: Temporary file cleanup ---
+    { "action": "shell",                                  "resource": "rm tmp_docs/*",                         "effect": "allow" },
+    { "action": "shell",                                  "resource": "rm tmp_docs/**/*",                      "effect": "allow" },
+    { "action": "shell",                                  "resource": "rm -rf tmp_docs/*",                     "effect": "allow" },
+    { "action": "shell",                                  "resource": "rmdir tmp_docs/*",                      "effect": "allow" },
+
+    // --- Shell: Deny all other commands by default ---
+    { "action": "shell",                                  "resource": "*",                                     "effect": "deny" },
+
+    // --- Subagents: require confirmation (role overrides in frontmatter) ---
+    { "action": "subagent",                               "resource": "*",                                     "effect": "ask" },
+
+    // --- Web: Read URLs and search with confirmation (research) ---
+    { "action": "webfetch",                               "resource": "*",                                     "effect": "ask" },
+    { "action": "websearch",                              "resource": "*",                                     "effect": "ask" },
+
+    // --- Execute: Deny Code Mode (tools available directly) ---
+    { "action": "execute",                                "resource": "*",                                     "effect": "deny" },
+
+    // --- Edit: Deny all by default (least privilege) ---
+    { "action": "edit",                                   "resource": "*",                                     "effect": "deny" },
+
+    // --- External directories: all others require confirmation ---
+    { "action": "external_directory",                     "resource": "*",                                     "effect": "ask" },
+
+    // --- Read: .env files require confirmation (all locations) ---
+    // NOTE: positioned AFTER wildcard deny so last-match-wins gives "ask", not "deny"
+    { "action": "read",                                   "resource": "**/.env*",                              "effect": "ask" },
+
+    // --- Edit: .env files require confirmation (all locations) ---
+    { "action": "edit",                                   "resource": "**/.env*",                              "effect": "ask" }
+  ]
+}
