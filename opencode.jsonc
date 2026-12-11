@@ -12,14 +12,42 @@
   // ===========================================================================
   // Shared policy only. Machine-specific settings (MCP endpoints, local paths)
   // live in .opencode/opencode.jsonc (gitignored, per-developer).
-  // NOTE: OpenCode uses LAST match wins — broad rule first, specific allows after.
+  // NOTE: OpenCode uses last-match-wins — broad rules first, specific allows last.
   // ===========================================================================
   "permissions": [
-    // --- Read access (all agents need to read project files) ---
+    // --- Read: everything within the project is allowed ---
     { "action": "read",                                   "resource": "*",                                     "effect": "allow" },
     { "action": "glob",                                   "resource": "*",                                     "effect": "allow" },
     { "action": "grep",                                   "resource": "*",                                     "effect": "allow" },
+    { "action": "list",                                   "resource": "*",                                     "effect": "allow" },
+    { "action": "grep",                                   "resource": "*",                                     "effect": "allow" },
 
+    // --- Edit/Write: Deny all by default ---
+    { "action": "edit",                                   "resource": "*",                                     "effect": "deny" },
+    { "action": "write",                                  "resource": "*",                                     "effect": "deny" },
+
+    // --- Edit/Write/Read: .env files require confirmation (all locations) ---
+    // NOTE: placed AFTER the wildcard deny, so last-match-wins yields "ask", not "deny"
+    { "action": "edit",                                   "resource": "**/.env*",                              "effect": "ask" },
+    { "action": "write",                                  "resource": "**/.env*",                              "effect": "ask" },
+    { "action": "read",                                   "resource": "**/.env*",                              "effect": "ask" },
+
+    // --- External directories: access requires confirmation ---
+    { "action": "external_directory",                     "resource": "*",                                     "effect": "ask" },
+
+    // --- Execute: Disable Code Mode ---
+    // NOTE: Qwen 397b tends to hallucinate and can't recognize permissions/tools
+    { "action": "execute",                                "resource": "*",                                     "effect": "deny" },
+
+    // --- Subagents: Require confirmation (role overrides in frontmatter) ---
+    { "action": "subagent",                               "resource": "*",                                     "effect": "ask" },
+
+    // --- Web: Fetch URLs and search with confirmation (research) ---
+    { "action": "webfetch",                               "resource": "*",                                     "effect": "ask" },
+    { "action": "websearch",                              "resource": "*",                                     "effect": "ask" },
+
+    // --- Shell: Deny all by default (last match wins) ---
+    { "action": "shell",                                  "resource": "*",                                     "effect": "deny" },
     // --- Shell: Git read-only (safe operations for all agents) ---
     { "action": "shell",                                  "resource": "git status",                            "effect": "allow" },
     { "action": "shell",                                  "resource": "git status *",                          "effect": "allow" },
@@ -28,7 +56,6 @@
     { "action": "shell",                                  "resource": "git log *",                             "effect": "allow" },
     { "action": "shell",                                  "resource": "git show *",                            "effect": "allow" },
     { "action": "shell",                                  "resource": "git describe *",                        "effect": "allow" },
-
     // --- Shell: Text processing (read-only, safe for all agents) ---
     { "action": "shell",                                  "resource": "tail *",                                "effect": "allow" },
     { "action": "shell",                                  "resource": "head *",                                "effect": "allow" },
@@ -38,7 +65,6 @@
     { "action": "shell",                                  "resource": "sort *",                                "effect": "allow" },
     { "action": "shell",                                  "resource": "uniq",                                  "effect": "allow" },
     { "action": "shell",                                  "resource": "uniq *",                                "effect": "allow" },
-
     // --- Shell: Basic utilities (safe for all agents) ---
     { "action": "shell",                                  "resource": "ls *",                                  "effect": "allow" },
     { "action": "shell",                                  "resource": "pwd",                                   "effect": "allow" },
@@ -46,37 +72,10 @@
     { "action": "shell",                                  "resource": "which *",                               "effect": "allow" },
     { "action": "shell",                                  "resource": "dirname *",                             "effect": "allow" },
     { "action": "shell",                                  "resource": "basename *",                            "effect": "allow" },
-
     // --- Shell: Temporary file cleanup ---
     { "action": "shell",                                  "resource": "rm tmp_docs/*",                         "effect": "allow" },
     { "action": "shell",                                  "resource": "rm tmp_docs/**/*",                      "effect": "allow" },
     { "action": "shell",                                  "resource": "rm -rf tmp_docs/*",                     "effect": "allow" },
-    { "action": "shell",                                  "resource": "rmdir tmp_docs/*",                      "effect": "allow" },
-
-    // --- Shell: Deny all other commands by default ---
-    { "action": "shell",                                  "resource": "*",                                     "effect": "deny" },
-
-    // --- Subagents: require confirmation (role overrides in frontmatter) ---
-    { "action": "subagent",                               "resource": "*",                                     "effect": "ask" },
-
-    // --- Web: Read URLs and search with confirmation (research) ---
-    { "action": "webfetch",                               "resource": "*",                                     "effect": "ask" },
-    { "action": "websearch",                              "resource": "*",                                     "effect": "ask" },
-
-    // --- Execute: Deny Code Mode (tools available directly) ---
-    { "action": "execute",                                "resource": "*",                                     "effect": "deny" },
-
-    // --- Edit: Deny all by default (least privilege) ---
-    { "action": "edit",                                   "resource": "*",                                     "effect": "deny" },
-
-    // --- External directories: all others require confirmation ---
-    { "action": "external_directory",                     "resource": "*",                                     "effect": "ask" },
-
-    // --- Read: .env files require confirmation (all locations) ---
-    // NOTE: positioned AFTER wildcard deny so last-match-wins gives "ask", not "deny"
-    { "action": "read",                                   "resource": "**/.env*",                              "effect": "ask" },
-
-    // --- Edit: .env files require confirmation (all locations) ---
-    { "action": "edit",                                   "resource": "**/.env*",                              "effect": "ask" }
+    { "action": "shell",                                  "resource": "rmdir tmp_docs/*",                      "effect": "allow" }
   ]
 }
