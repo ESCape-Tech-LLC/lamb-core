@@ -116,80 +116,36 @@ Compare against current template structure.
 
 ## Output Format
 
-Write audit report to `tmp_docs/agents-audit/{session-id}/audit-report.md`:
+Present the audit report directly in chat — no file output.
+
+Skeleton:
 
 ```markdown
-# Agents Configuration Audit Report
+# Agents Audit — {project}
+{YYYY-MM-DD} · {N} files audited · {total} issues (🔴 x · 🟢 y · ⚪ z)
 
-**Date:** YYYY-MM-DD  
-**Session:** {session-id}  
-**Project:** [Project Name]  
-**Auditor:** lamb-agents-audit
+| File | Type | Issues |
+|------|------|--------|
+| AGENTS.md | core | 🔴1 🟢2 ⚪1 |
+| opencode.jsonc | core | ✅ |
+| architect.md | agent | 🟢3 ⚪1 |
 
----
+### 🔴 MUST (1)
+1. **AGENTS.md:18** [Contradictions] — {issue} → {fix} ({refs})
 
-## Summary
+### 🟢 SHOULD (9)
+2. **architect.md:50 ↔ developer.md:82** [Duplications] — {issue} → {fix} ({refs})
 
-| Category | Issues | 🔴 | 🟢 | ⚪ |
-|----------|--------|----|----|----|
-| Contradictions | | | | |
-| Duplications | | | | |
-| Template Compliance | | | | |
-| Rule Formatting | | | | |
-| Circular References | | | | |
-| Permissions | | | | |
-| Registry Consistency | | | | |
-| **TOTAL** | | | | |
-
-**Overall Assessment:** ✅ GOOD / ⚠️ NEEDS WORK / 🔴 CRITICAL
-
----
-
-## Files Audited
-
-### Core Files
-
-| File | Status | Notes |
-|------|--------|-------|
-| AGENTS.md | ✅/⚠️/❌ | |
-| AGENTS_RULES_DEPRECATED.md | ✅/⚠️/❌ | (if exists) |
-| opencode.jsonc | ✅/⚠️/❌ | |
-| AGENT_TEMPLATE.md | ✅/⚠️/❌ | (if exists) |
-
-### Agent Files (Discovered)
-
-| File | In Table | Mode Match | Notes |
-|------|----------|------------|-------|
-| ... | ✅/❌ | ✅/❌ | |
-
----
-
-## Findings
-
-### [Category]: [Issue Type]
-
-- **Severity:** 🔴/🟢/⚪
-- **Location:** `file:line`
-- **Issue:** Description
-- **Recommendation:** Fix
-- **References:** Rule numbers
-
----
-
-## Action Items
-
-### Priority 🔴 (MUST fix)
-
-- [ ] **A1:** [Specific action with file reference]
-
-### Priority 🟢 (SHOULD fix)
-
-- [ ] **B1:** [Specific action]
-
-### Priority ⚪ (MAY fix)
-
-- [ ] **C1:** [Specific action]
+### ⚪ MAY (5)
+…
 ```
+
+Rules:
+- **Header:** exactly 2 lines (title + counters). No overall verdict (✅/⚠️/🔴) — severity groups and counts convey priority.
+- **Files:** ONE table for the whole audit scope — core files first, then agent files (discovered dynamically). `Issues` = severity counts or ✅; a finding touching several files is counted in the primary one, so column totals equal the header counts. No notes column.
+- **Issues:** one line per finding — `**{file}:{line}** [{Category}] — {issue} → {fix} ({rule refs})`. Detail lives in the audited files, not in the report: if a finding does not fit one line — split it. Numbering continuous across groups; groups with zero issues are omitted entirely.
+- **No duplication:** there is NO separate "Action Items" section — the Issues list IS the action list.
+- **Zero issues:** after the table write one line `All checks passed ✅` and stop.
 
 ---
 
@@ -201,8 +157,7 @@ Write audit report to `tmp_docs/agents-audit/{session-id}/audit-report.md`:
 4. **Build** — Reference graph for circular detection
 5. **Grep** — Search for duplicated phrases across files
 6. **Compare** — Frontmatter vs `AGENTS.md` table
-7. **Write** — Report to `tmp_docs/agents-audit/{session-id}/audit-report.md`
-8. **Present** — Summary in chat with link to full report
+7. **Present** — Full report in chat (no file)
 
 ---
 
@@ -213,7 +168,6 @@ After presenting findings:
 1. Ask user which issues to fix (🔴 only / all / specific)
 2. If confirmed, apply fixes using `edit` tool
 3. Verify changes with `git diff`
-4. Clean up temp folder after merging
 
 ---
 
@@ -228,7 +182,6 @@ This command is designed for projects with consistent agent structure.
 | `AGENTS_RULES_DEPRECATED.md` | ✅ | Deprecated rules registry |
 | `opencode.jsonc` | ✅ | OpenCode v2 config |
 | `.opencode/AGENT_TEMPLATE.md` | ✅ | Agent template |
-| `tmp_docs/agents-audit/` | ✅ | Generic audit path |
 | Structure (A/B/C/D/E) | ✅ | Consistent across projects |
 | RFC 2119 + emoji | ✅ | Standard convention |
 | Rule prefix | ✅ | **Auto-detected from `AGENTS.md`** |
