@@ -12,6 +12,10 @@ ALLOWED_HOSTS = ["testserver"]
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
+    "django.contrib.sessions",
+    "django.contrib.messages",
     "lamb.LambAppConfig",
 ]
 
@@ -23,8 +27,8 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "lamb.db.middleware.SQLAlchemyMiddleware",
-    "lamb.rest.middleware.LambRestApiJsonMiddleware",
+    "lamb.middleware.db.LambSQLAlchemyMiddleware",
+    "lamb.middleware.rest.LambRestApiJsonMiddleware",
 ]
 
 ROOT_URLCONF = "tests.api.urls"

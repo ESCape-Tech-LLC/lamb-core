@@ -10,7 +10,7 @@ from operator import getitem
 from typing import Any
 
 import dpath
-from django.conf import Settings
+from django.conf import LazySettings, Settings
 from django.http.request import QueryDict
 from lxml import etree
 from lxml.etree import _Element as EtreeElement
@@ -120,7 +120,7 @@ def dpath_value(
                 result = _impl_environ(dict_object, key_path=_key_path, **kwargs)
             elif isinstance(dict_object, dict):
                 result = _impl_dict(dict_object, key_path=_key_path, **kwargs)
-            elif isinstance(dict_object, Settings):
+            elif isinstance(dict_object, Settings | LazySettings):
                 result = _impl_django_conf(dict_object, key_path=_key_path, **kwargs)
             elif isinstance(dict_object, QueryDict):
                 result = _impl_query_dict(dict_object, key_path=_key_path, **kwargs)

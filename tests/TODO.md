@@ -82,6 +82,7 @@ These skips are intentional and documented in code:
 3. **Oracle/MSSQL Skip** — Removed, all 12 dialect tests now passing (connection strings work)
 4. **Pool Leak Test** — Fixed async client usage (removed sync calls without await)
 5. **Valkey JSON Extension** — Confirmed JSON module available, 4 tests passing
+6. **dpath_value under `override_settings`** — Fixed `isinstance` dispatch in `lamb/utils/dpath.py:123` to recognize `LazySettings` (`Settings | LazySettings`); previously `override_settings` swapped `settings._wrapped` to `UserSettingsHolder`, so reads of `LAMB_RESPONSE_*` settings fell through to `_impl_dict` and broke the first `JsonResponse` / silently ignored `LAMB_RESPONSE_EXCEPTION_SERIALIZER`. Custom-serializer + full-stack 404 tests now pass (target suite: 202 passed)
 
 ---
 

@@ -8,6 +8,10 @@
 - Test design should follow Arrange-Act-Assert pattern with clear comments
 - **CLI discipline:** `grep`, `rg`, and `tee` are intentionally absent from agent shell allow-lists — `grep`/`rg` could exfiltrate `.env` contents through piped output, and `tee` is a write-bypass around edit permissions. Use native pytest flags (`-q`, `--tb=short`, `-x`, `-k`) to filter and shorten output
 
+### Coverage Scope
+
+- Modules under `lamb/contrib/` are intentionally out of test coverage scope for now (project decision, 2026-12-12): do not add new tests for contrib modules (e.g. `contrib.image`, `contrib.db_settings`, `contrib.db_patterns`) without an explicit task. Existing contrib tests are kept as-is
+
 ## Test Structure
 
 ### Unit Tests
