@@ -140,6 +140,8 @@
     { "action": "shell",                                  "resource": "which *",                               "effect": "allow" },
     { "action": "shell",                                  "resource": "dirname *",                             "effect": "allow" },
     { "action": "shell",                                  "resource": "basename *",                            "effect": "allow" },
+    // Exact match (no wildcard): session-id lookup for tmp_docs hygiene (LMB-05M002)
+    { "action": "shell",                                  "resource": "echo $OPENCODE_SESSION_ID",             "effect": "allow" },
     // --- Shell: Temporary file cleanup ---
     // NOTE: "*" spans "/", so `rm tmp_docs/*` also covers nested paths
     { "action": "shell",                                  "resource": "rm tmp_docs/*",                         "effect": "allow" },
