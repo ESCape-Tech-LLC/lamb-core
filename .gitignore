@@ -52,7 +52,7 @@ crt/*
 !crt/.gitkeep
 
 # def: agent temporary files
-tmp_docs/
+tmp_docs/*
 !tmp_docs/.gitkeep
 !tmp_docs/*/.gitkeep
 # def: local reference projects context (agent-only, never commit)
