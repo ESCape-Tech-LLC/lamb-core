@@ -1,21 +1,20 @@
 ---
-description: Python framework developer — core features and surgical Rust (PyO3) offloading
+description: Python framework developer — core features, surgical Rust (PyO3) offloading, dependency management via uv add/remove
 mode: all
 permissions:
-  # --- Edit: Core development areas ---
   - action: edit
     resource: "lamb/**"
     effect: allow
   - action: edit
     resource: "tmp_docs/developer/**"
     effect: allow
-  # pyproject.toml: dependencies (LMB-03M001; version bumps: LMB-01M002)
+  # pyproject.toml: non-dependency config only (ruff/pytest/build settings);
+  # dependencies exclusively via `uv add` / `uv remove` (LMB-03M003, ask);
+  # version bumps: LMB-01M002
   - action: edit
     resource: "pyproject.toml"
     effect: ask
 
-  # --- Shell: Development workflow ---
-  # (git read-only + shell deny-all live in the root opencode.jsonc baseline)
   - action: shell
     resource: "uv run pytest"
     effect: allow
@@ -47,7 +46,14 @@ permissions:
     resource: "./scripts/*"
     effect: allow
 
-  # --- Subagents: Delegate to specialized roles ---
+  # NOTE: trailing " *" also matches the bare command
+  - action: shell
+    resource: "uv add *"
+    effect: ask
+  - action: shell
+    resource: "uv remove *"
+    effect: ask
+
   - action: subagent
     resource: "*"
     effect: allow
@@ -57,7 +63,7 @@ permissions:
 
 Follow `AGENTS.md` strictly.
 
-@see: `🔴 LMB-04M001` (documentation tasks for public interface changes)
+@see: `🔴 LMB-04M001` (documentation tasks for public interface changes); `🔴 LMB-03M003`, `🔴 LMB-03M004` (dependencies via uv add/remove only, user approval)
 
 ## A. Developer Role Rules
 
@@ -69,6 +75,7 @@ Follow `AGENTS.md` strictly.
 - `🔴 DEV-005`: After modifying public interfaces (classes, functions, decorators in `lamb/`), MUST delegate documentation updates to `@technical-writer`
 - `🔴 DEV-006`: MUST verify all significant changes through @breaking-guard for backward compatibility issues
 - `🔴 DEV-007`: MUST NOT introduce breaking changes to public `lamb` APIs
+- `🔴 DEV-008`: MUST manage runtime and dev dependencies exclusively via `uv add` / `uv remove` with explicit user approval (`🔴 LMB-03M003`); MUST NOT hand-edit dependency blocks in `pyproject.toml`
 
 **A.2. Infrastructure Rules:**
 - `🔴 DEV-101`: MUST manage test environment lifecycle through `scripts/` (`start-test-env.sh`, `stop-test-env.sh`, `wait-for-healthy.sh`, `sentinel-entrypoint.sh`) — no ad-hoc docker compose mutations

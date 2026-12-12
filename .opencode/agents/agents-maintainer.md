@@ -2,12 +2,10 @@
 description: Agent configuration maintainer — manages AGENTS.md, permissions, and role definitions
 mode: primary
 permissions:
-  # Override: can touch any file if required
   - action: edit
     resource: "*"
     effect: ask
 
-  # Override: core configs - allowed
   - action: edit
     resource: "AGENTS.md"
     effect: allow
@@ -21,7 +19,6 @@ permissions:
     resource: ".opencode/AGENT_TEMPLATE.md"
     effect: allow
 
-  # Override: role configs and skills allowed
   - action: edit
     resource: ".opencode/agents/**"
     effect: allow
@@ -29,12 +26,10 @@ permissions:
     resource: ".opencode/skills/**"
     effect: allow
 
-  # Override: temporary files allowed
   - action: edit
     resource: "tmp_docs/agents-maintainer/**"
     effect: allow
 
-  # Override: subagents for parallel audits allowed
   - action: subagent
     resource: "*"
     effect: allow

@@ -2,12 +2,10 @@
 description: Read-only compatibility auditor — detects breaking changes in framework APIs and behavior
 mode: subagent
 permissions:
-  # --- Edit: NEVER allow (read-only auditor) ---
   - action: edit
     resource: "*"
     effect: deny
 
-  # --- Subagents: Deny (cannot delegate audit) ---
   - action: subagent
     resource: "*"
     effect: deny

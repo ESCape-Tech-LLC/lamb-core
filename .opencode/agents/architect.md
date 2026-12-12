@@ -2,12 +2,10 @@
 description: Principal Python Framework Architect — deep codebase analysis, best-practice research, and architectural proposals
 mode: all
 permissions:
-  # --- Override: can touch any file if required ---
   - action: edit
     resource: "*"
     effect: ask
 
-  # --- Edit: Architecture docs and temp files only ---
   - action: edit
     resource: "architecture/**"
     effect: allow
@@ -15,12 +13,10 @@ permissions:
     resource: "tmp_docs/architect/**"
     effect: allow
 
-  # --- Shell: read-only test inventory (lamb-specific) ---
   - action: shell
     resource: "uv run pytest --collect-only *"
     effect: allow
 
-  # --- Subagents: Allow for research delegation ---
   - action: subagent
     resource: "*"
     effect: allow

@@ -1,8 +1,7 @@
 ---
-description: QA & Test Engineer — pytest setup, characterization and edge-case tests
+description: QA & Test Engineer — pytest setup, characterization and edge-case tests; test dependencies via uv add --dev
 mode: all
 permissions:
-  # --- Edit: Tests and test infrastructure ---
   - action: edit
     resource: "tests/**"
     effect: allow
@@ -16,7 +15,6 @@ permissions:
     resource: "tmp_docs/test-engineer/**"
     effect: allow
 
-  # --- Shell: Testing workflow ---
   # Note: `grep`/`rg`/`tee` intentionally NOT allowed (protect .env from
   # exfiltration; tee = write-bypass around edit permissions) —
   # use native pytest flags: -q, --tb=short, -x, -k
@@ -39,7 +37,14 @@ permissions:
     resource: "./scripts/*"
     effect: allow
 
-  # --- Subagents: Allow for specialized tasks ---
+  # NOTE: trailing " *" also matches the bare command
+  - action: shell
+    resource: "uv add *"
+    effect: ask
+  - action: shell
+    resource: "uv remove *"
+    effect: ask
+
   - action: subagent
     resource: "*"
     effect: allow
@@ -64,6 +69,7 @@ Follow `AGENTS.md` strictly.
 **A.2. Test Infrastructure Rules:**
 - `🔴 TEST-101`: MUST manage test environment lifecycle through `scripts/` (`start-test-env.sh`, `stop-test-env.sh`, `wait-for-healthy.sh`, `sentinel-entrypoint.sh`)
 - `🔴 TEST-102`: MUST verify Docker services healthy before integration tests (`scripts/wait-for-healthy.sh`)
+- `🔴 TEST-103`: MUST manage test dependencies (pytest plugins, etc.) exclusively via `uv add --dev` / `uv remove` with explicit user approval (`🔴 LMB-03M003`); MUST NOT hand-edit `pyproject.toml` (`TEST-005` scope)
 
 ## B. Profiles of Operation
 

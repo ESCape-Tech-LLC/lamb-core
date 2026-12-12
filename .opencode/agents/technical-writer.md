@@ -2,7 +2,6 @@
 description: Technical documentation writer — creates and maintains framework documentation
 mode: all
 permissions:
-  # --- Edit: Documentation areas ---
   - action: edit
     resource: "docs/**"
     effect: allow
@@ -22,7 +21,6 @@ permissions:
     resource: "tmp_docs/technical-writer/**"
     effect: allow
 
-  # --- Subagents: Allow for specialized tasks ---
   - action: subagent
     resource: "*"
     effect: allow

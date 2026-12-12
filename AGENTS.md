@@ -43,6 +43,8 @@ This project uses a two-level rule system:
 
 - `🔴 LMB-03M001`: `pyproject.toml` — New dependencies MUST be categorized: `dependencies` — runtime, `dev` — dev/test tools, `optional-dependencies` — optional features
 - `🟢 LMB-03S002`: SHOULD keep dependencies minimal; optional heavy drivers under `optional-dependencies`
+- `🔴 LMB-03M003`: Dependencies MUST be added/removed exclusively via `uv add` / `uv remove` (categorization via `--dev` / `--optional` flags per `🔴 LMB-03M001`); MUST NOT hand-edit dependency entries in `pyproject.toml` or bypass with `uv pip install` / `pip install`; these commands require explicit user approval (permission `ask`)
+- `🔴 LMB-03M004`: Dependency management is reserved for @developer (runtime/dev dependencies) and @test-engineer (test dependencies); other agents MUST NOT run `uv add` / `uv remove` and MUST delegate dependency changes to @developer or @test-engineer
 
 ---
 

@@ -2,22 +2,18 @@
 description: [Role description — concise, action-oriented]
 mode: all|subagent|primary
 permissions:
-  # --- Edit: [Category name] ---
   - action: edit
     resource: "path/**"
     effect: allow|ask|deny
 
-  # --- Shell: [Workflow name] ---
   - action: shell
     resource: "command pattern *"
     effect: allow|ask
 
-  # --- Subagents: [Delegation policy] ---
   - action: subagent
     resource: "*"
     effect: allow|deny
 
-  # --- Skills: [If applicable] ---
   - action: skill
     resource: "*"
     effect: allow|deny
