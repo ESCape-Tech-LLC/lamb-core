@@ -23,7 +23,7 @@ This project uses a two-level rule system:
 
 - `🔴 LMB-01M001`: MUST NOT execute `git commit`, `push`, `add`, `reset`, `rebase`, `amend`, or any VCS mutation (terminal or PyCharm)
 - `🔴 LMB-01M002`: MUST NOT execute release scripts (`bump.sh`, `bumpversion`) or modify version in `pyproject.toml`/`VERSION`/`lamb/__init__.py`
-- `🔴 LMB-01M003`: Git operations MUST be read-only: `status`, `diff`, `log` only
+- `🔴 LMB-01M003`: Git operations MUST be read-only: `status`, `diff`, `log`, `show`, `describe` only
 - `🔴 LMB-01M004`: MUST leave files unstaged for manual review/commit in PyCharm; provide suggested commit message
 
 ---

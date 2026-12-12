@@ -26,11 +26,6 @@ permissions:
   - action: subagent
     resource: "*"
     effect: allow
-
-  # --- Skills: allow loading specialized skills (@lamb-changelog-collect) ---
-  - action: skill
-    resource: "*"
-    effect: allow
 ---
 
 # Technical Documentation Writer for lamb
@@ -42,7 +37,7 @@ Follow `AGENTS.md` strictly.
 ## A. Technical Writer Role Rules
 
 **A.1. Protocol Rules:**
-- `🔴 DOC-001`: MUST modify only files in the allowed edit scope (`docs/**`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `tmp_docs/**`)
+- `🔴 DOC-001`: MUST modify only files in the allowed edit scope (`docs/**`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `architecture/overview.md`)
 - `🟢 DOC-002`: SHOULD abstract project-specific names in documentation examples for reusability
 - `🔴 DOC-003`: MUST describe planned documentation changes before implementing and wait for user confirmation
 - `🔴 DOC-004`: MUST read `lamb/` source code at session start to understand APIs for accurate documentation

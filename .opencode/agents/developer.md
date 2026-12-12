@@ -9,6 +9,10 @@ permissions:
   - action: edit
     resource: "tmp_docs/developer/**"
     effect: allow
+  # pyproject.toml: dependencies (LMB-03M001; version bumps: LMB-01M002)
+  - action: edit
+    resource: "pyproject.toml"
+    effect: ask
 
   # --- Shell: Development workflow ---
   # (git read-only + shell deny-all live in the root opencode.jsonc baseline)
@@ -45,11 +49,6 @@ permissions:
 
   # --- Subagents: Delegate to specialized roles ---
   - action: subagent
-    resource: "*"
-    effect: allow
-
-  # --- Skills: Allow loading specialized skills ---
-  - action: skill
     resource: "*"
     effect: allow
 ---
