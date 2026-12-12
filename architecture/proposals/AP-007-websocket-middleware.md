@@ -148,12 +148,12 @@ async def app(scope, receive, send) -> None
 
 All changes must meet the following requirements:
 
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
-- Preservation of public interfaces per `LMB-08M001` (HTTP middleware unchanged)
-- CHANGELOG documentation per `LMB-03M001`
-- Documentation updates per `LMB-09M001` (@technical-writer task)
-- @python-dev consultation for implementation feasibility
+- Preservation of public interfaces per `🔴 DEV-007`, `🔴 DEV-006`, `🔴 ARCH-203`, `GUARD-001`–`GUARD-004` (HTTP middleware unchanged)
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101` (@technical-writer task)
+- @developer consultation for implementation feasibility
 - @breaking-guard verification for compatibility
 - Async-only implementation (ASGI specification requirement)
 
@@ -1118,7 +1118,7 @@ def device_info_factory(
 - Refactor `lamb/types/device_info_type.py` (major rewrite)
 - Update `lamb/middleware/http/device_info.py` (call new API)
 - Implement `lamb/middleware/websocket/device_info.py` (use same function)
-- Characterization tests required (per `🔴 LMB-08M002`)
+- Characterization tests required (per `🔴 DEV-004`)
 
 ---
 
@@ -1254,7 +1254,7 @@ Documentation will include:
 ### G.3 Implementation Checklist
 
 #### Phase 1: Module Structure, HTTP Refactoring & Settings Cleanup
-- [ ] **Characterization tests for HTTP middleware** (per `🔴 LMB-08M002`)
+- [ ] **Characterization tests for HTTP middleware** (per `🔴 DEV-004`)
 - [ ] **Settings audit:** Grep for deprecated settings usage in codebase:
   - [ ] `LAMB_LOGGING_HEADER_XRAY`
   - [ ] `LAMB_EVENT_LOGGING_HEADER_TRACKID`
@@ -1329,14 +1329,14 @@ Documentation will include:
 
 #### Phase 5: Verification
 - [ ] @breaking-guard: Verify no impact on existing HTTP middleware
-- [ ] @python-dev: Review implementation feasibility
+- [ ] @developer: Review implementation feasibility
 - [ ] @test-engineer: Review test coverage
 - [ ] @technical-writer: Review documentation completeness
 - [ ] Benchmark DB middleware overhead (per_message mode)
 - [ ] Performance tests (1000+ concurrent WebSocket connections)
 
 #### Phase 6: Release
-- [ ] CHANGELOG update per `LMB-03M001`
+- [ ] CHANGELOG update per `🔴 DOC-201`–`DOC-204`
 - [ ] Update `lamb/__init__.py` version
 - [ ] Create release notes
 - [ ] Announce to stakeholders
@@ -1381,7 +1381,7 @@ Documentation will include:
 ## J. Related Tasks
 
 ### Core Implementation
-- [ ] @python-dev: Review code drafts in Appendix A for feasibility
+- [ ] @developer: Review code drafts in Appendix A for feasibility
 - [ ] @technical-writer: Define documentation structure and priorities
 - [ ] @test-engineer: Design test strategy (unit + integration with Docker services)
 - [ ] @breaking-guard: Verify no impact on existing HTTP middleware

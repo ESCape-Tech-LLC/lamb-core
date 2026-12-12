@@ -100,12 +100,12 @@ The current Python implementation of core utilities has performance limitations 
 
 All changes must meet the following requirements:
 
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
-- Preservation of public interfaces according to `LMB-08M001` (zero breaking changes)
-- CHANGELOG documentation according to `LMB-03M001`
-- Characterization tests before refactoring (per `🔴 LMB-08M002`)
-- Documentation updates per `🔴 LMB-09M001`
+- Preservation of public interfaces per `🔴 DEV-007`, `🔴 DEV-006`, `🔴 ARCH-203`, `GUARD-001`–`GUARD-004` (zero breaking changes)
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Characterization tests before refactoring (per `🔴 DEV-004`)
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101`
 - **Mixed library structure:** Framework becomes Python + Rust (maturin build system)
 - **Build on install:** Rust compiles during `pip install` (no pre-built wheels required, but recommended)
 - **No Python fallback:** Rust is required dependency (compile-time error if Rust toolchain missing)
@@ -882,7 +882,7 @@ Documentation will include:
 - [ ] Python-Rust integration tests
 - [ ] Benchmark vs Python (Scenario A: unit tests)
 - [ ] Benchmark vs Python (Scenario C: ASGI integration)
-- [ ] Task for @python-dev: Review Rust implementation
+- [ ] Task for @developer: Review Rust implementation
 - [ ] Task for @breaking-guard: Verify zero breaking changes
 
 ### Phase 2 (v4.1 — Batch Processing)

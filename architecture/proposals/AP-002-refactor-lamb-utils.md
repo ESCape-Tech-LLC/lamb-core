@@ -77,12 +77,12 @@ The file `lamb/utils/__init__.py` has become too large and heterogeneous:
 
 All changes must meet the following requirements:
 
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
-- **Preservation of all public interfaces** according to `LMB-08M001` (zero breaking changes)
-- CHANGELOG documentation according to `LMB-03M001`
-- Characterization tests for all 45 exported elements before refactoring (per `🔴 LMB-08M002`)
-- Documentation updates per `🔴 LMB-09M001`
+- **Preservation of all public interfaces** per `🔴 DEV-007`, `🔴 DEV-006`, `🔴 ARCH-203`, `GUARD-001`–`GUARD-004` (zero breaking changes)
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Characterization tests for all 45 exported elements before refactoring (per `🔴 DEV-004`)
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101`
 - Backward compatibility: `lamb/utils/__init__.py` must continue to work as entry point
 - **Dependency constraints:** `core.py` must remain free of cross-dependencies (only system + pyproject libraries)
 - **Structure flexibility:** Module structure may be adjusted during implementation if certain modules grow too large (>500 lines)
@@ -342,7 +342,7 @@ Documentation will include:
 - [ ] Audit function usage in existing projects
 - [ ] Update documentation (`docs/utils/`)
 - [ ] Create module structure guide
-- [ ] Task for @python-dev: Review module structure proposal
+- [ ] Task for @developer: Review module structure proposal
 - [ ] Task for @test-engineer: Characterization test coverage
 - [ ] Task for @breaking-guard: Verify zero breaking changes
 - [ ] Task for @technical-writer: Update API documentation

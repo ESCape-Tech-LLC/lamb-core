@@ -54,12 +54,12 @@ Description of the problem the proposal solves. Include:
 ## C. Implementation Requirements
 
 All changes must meet the following requirements:
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
-- Preservation of public interfaces according to `LMB-08M001` (except documented breaking changes)
-- CHANGELOG documentation according to `LMB-03M001`
-- Characterization tests before refactoring (per `🔴 LMB-08M002`)
-- Documentation updates per `🔴 LMB-09M001`
+- Preservation of public interfaces per `🔴 DEV-007`, `🔴 DEV-006`, `🔴 ARCH-203`, `GUARD-001`–`GUARD-004` (except documented breaking changes)
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Characterization tests before refactoring (per `🔴 DEV-004`)
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101`
 
 ---
 

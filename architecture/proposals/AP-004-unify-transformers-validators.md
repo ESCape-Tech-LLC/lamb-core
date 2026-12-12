@@ -85,12 +85,12 @@ The current separation of transformers and validators creates architectural inef
 
 All changes must meet the following requirements:
 
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
 - **Backward compatibility:** Re-export all functions from old locations (v4.0 transition)
-- CHANGELOG documentation according to `LMB-03M001`
-- Characterization tests before refactoring (per `🔴 LMB-08M002`)
-- Documentation updates per `🔴 LMB-09M001`
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Characterization tests before refactoring (per `🔴 DEV-004`)
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101`
 - **Rust integration:** Unified module must support Rust backend from AP-003
 - **dpath_value integration:** Support both `transform` and `validate` parameters
 
@@ -681,7 +681,7 @@ Documentation will include:
 - [ ] Migrate validators to `processing.py`
 - [ ] Add `validate` parameter to `dpath_value`
 - [ ] Set up backward compatibility re-exports
-- [ ] Task for @python-dev: Review unified API design
+- [ ] Task for @developer: Review unified API design
 - [ ] Task for @test-engineer: Characterization tests for all processing functions
 - [ ] Task for @breaking-guard: Verify backward compatibility
 - [ ] Task for @technical-writer: Migration guide and API documentation

@@ -23,23 +23,19 @@
 ## A. Status & Annotation
 
 ### A.1 Status
-**Draft** — Initial proposal for brainstorming and stakeholder review
+**Approved** — All decisions approved by stakeholder (Vladimir Konev, 2026-12-11), ready for implementation
+
+**Verification (sign-off):**
+- `🔴 ARCH-203` @breaking-guard → **COMPATIBLE**: zero breaking changes, purely additive; no name collisions, no dependency conflicts; re-verified after the exception-reference refactor of `validate_email`/`validate_url` (behavior-identical — same class object).
+- `🔴 ARCH-202` @developer → **FEASIBLE-WITH-CHANGES**: all findings resolved in D.2 (authoritative): module-qualified exception imports; `validate_not_empty` as discarded-return predicate (side-effect accepted — see F.3 note); explicit `isinstance(value, str)` check; duplicate `logger` removed; ruff F541 fixed.
 
 ### A.2 Target Version
 **lamb v3.x** (MINOR release) — This proposal introduces a new `validate_json` function for parsing JSON strings with optional JSON Schema validation. No breaking changes to existing APIs.
 
 **Rationale for v3.x (not v4.0):**
-- **New function only** — Adds `validate_json()` to `validators.py` (or `utils/__init__.py`)
-- **No breaking changes** — Existing code continues to work unchanged
-- **Independent feature** — Does not require AP-004 (unified processing module)
-- **Backward compatible** — Purely additive functionality
-- **Per semantic versioning:** MINOR for new backward-compatible feature
-
-**What is NOT breaking:**
-- No changes to existing function signatures
-- No changes to import paths
-- No deprecations
-- Users can adopt incrementally
+- Purely additive: new function only — no changes to existing signatures, import paths, or deprecations
+- Independent of AP-004 (unified processing module); users can adopt incrementally
+- MINOR per semantic versioning (new backward-compatible feature)
 
 ### A.3 Annotation
 Proposal to add `validate_json()` function for parsing JSON strings with optional JSON Schema validation. This addresses the common use case where API endpoints receive JSON strings in request fields that need parsing and validation. The function supports both simple JSON parsing and schema-based validation, with integration into `dpath_value()` via the `transform` parameter.
@@ -91,7 +87,7 @@ The current framework lacks built-in support for JSON string parsing and validat
    - `lamb/utils/transformers.py:1-306` — No JSON transformer
    - `lamb/utils/dpath.py:35-160` — `dpath_value()` with `transform` parameter (users must provide JSON parsing)
 
-7. **Production Demand**
+6. **Production Demand**
    - 3 analyzed projects have 15+ JSON parsing locations each
    - Common pattern: API receives JSON string in field, needs parsing + validation
    - Example: `config_json`, `metadata`, `extra_data` fields
@@ -102,15 +98,15 @@ The current framework lacks built-in support for JSON string parsing and validat
 
 All changes must meet the following requirements:
 
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
-- Preservation of public interfaces according to `LMB-08M001` (zero breaking changes)
-- CHANGELOG documentation according to `LMB-03M001`
-- Characterization tests before refactoring (per `🔴 LMB-08M002`)
-- Documentation updates per `🔴 LMB-09M001`
+- Preservation of public interfaces per `🔴 DEV-007`, `🔴 DEV-006`, `🔴 ARCH-203`, `GUARD-001`–`GUARD-004` (zero breaking changes)
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Characterization tests before refactoring (per `🔴 DEV-004`)
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101`
 - **Backward compatibility:** Existing code must work unchanged
 - **Error handling:** JSON errors wrapped in `InvalidParamValueError` with context
-- **Optional dependency:** `jsonschema` library optional (only for schema validation)
+- **Dependency:** `jsonschema` added as main dependency (lightweight, ~100 KB pure Python + rpds-py with pre-built wheels)
 - **Performance:** Zero overhead when `validate_json` not used
 
 ---
@@ -147,6 +143,8 @@ def validate_json(
     Raises:
         InvalidParamValueError: If JSON is invalid or fails schema validation
         InvalidParamTypeError: If value is not a string
+        Empty/None paths (allow_none=False) raise from validate_length with
+        its own messages and bare-key error_details — see F.3 note
     
     Examples:
         # Basic parsing
@@ -167,35 +165,54 @@ def validate_json(
         # Use with dpath_value
         data = dpath_value(request_body, "json_field", transform=validate_json)
         
-        # Use with schema validation
+        # Use with schema validation (prefer functools.partial over lambda)
+        from functools import partial
         data = dpath_value(
             request_body, "json_field",
-            transform=lambda v: validate_json(v, schema=my_schema)
+            transform=partial(validate_json, schema=my_schema)
         )
     """
 ```
 
 ### D.2 Implementation (Python)
 
+> **Accompanying change (accepted):** `validate_email` / `validate_url` are the only consumers of the bare `ValidationError` import — their except-clauses switch to `django_exc.ValidationError` (behavior identical — same class object; see A.1 Verification).
+
 ```python
 # lamb/utils/validators.py (modified)
 import json
-import logging
-from functools import partial
-from typing import Any
 
-from lamb.exc import InvalidParamTypeError, InvalidParamValueError, ProgrammingError
-from lamb.utils.validators import validate_not_empty
+import django.core.exceptions as django_exc
+import jsonschema
+
+from django.core.validators import EmailValidator, URLValidator
 
 
-# Module-level import check for jsonschema (optional dependency)
-try:
-    from jsonschema import validate, ValidationError
-except ImportError:
-    validate = None
-    ValidationError = None
+def validate_email(value: str | None, allow_none: bool = False) -> str | None:
+    # early return
+    if value is None and allow_none:
+        return value
 
-logger = logging.getLogger(__name__)
+    # parse value
+    try:
+        EmailValidator()(value)
+        return value
+    except django_exc.ValidationError as e:
+        raise InvalidParamValueError("Invalid email format") from e
+
+
+def validate_url(value: str | None, allow_none: bool = False, schemes: list[str] | None = None) -> str | None:
+    # early return
+    if value is None and allow_none:
+        return value
+
+    # parse value
+    schemes = schemes or ["https", "http"]
+    try:
+        URLValidator(schemes=schemes)(value)
+        return value
+    except django_exc.ValidationError as e:
+        raise InvalidParamValueError("Invalid URL format") from e
 
 
 def validate_json(
@@ -206,25 +223,14 @@ def validate_json(
 ) -> dict | list | str | int | float | bool | None:
     """Parse JSON string with optional JSON Schema validation.
 
-    Uses existing validators for composition (validate_not_empty, etc.).
-
-    Security: Public error messages are abstract (no sensitive data).
-    Full details logged at DEBUG level for debugging.
+    Security: public error messages are abstract (no sensitive data);
+    full details logged at DEBUG level.
     """
-    # Reuse existing validator for empty/None check (composition)
-    # validate_not_empty handles trimming, empty_as_none, allow_none consistently
-    value = validate_not_empty(
-        value=value,
-        key=key,
-        allow_none=allow_none,
-        trimming=True,  # Trim whitespace before checking empty
-        empty_as_none=True,  # Convert empty string to None
-    )
-    # At this point: value is either non-empty string or None (if allow_none=True)
-    if value is None:
+    # The predicate result is discarded on purpose: trimming collapses internal
+    # whitespace — the original value must reach json.loads unchanged.
+    if validate_not_empty(value, key=key, trimming=True, allow_none=allow_none) is None:
         return None
 
-    # Type check (after validate_not_empty, value should be str, but verify)
     if not isinstance(value, str):
         logger.debug(
             f"JSON type check failed: key={key!r}, expected=str, actual={type(value).__name__}, value={value!r}"
@@ -233,33 +239,21 @@ def validate_json(
             f"Invalid type for field '{key or 'unknown'}'", error_details={"key": key, "reason": "type_mismatch"}
         )
 
-    # Parse JSON
     try:
         parsed = json.loads(value)
     except json.JSONDecodeError as e:
-        # Log full details for debugging (including raw value snippet)
         value_snippet = value[:100] + "..." if len(value) > 100 else value
         logger.debug(f"JSON parsing failed: key={key!r}, error={e}, value_snippet={value_snippet!r}")
-        # Abstract public message (no JSON content exposed)
-        raise InvalidParamValueError(
-            f"Invalid JSON format", error_details={"key": key, "reason": "invalid_json"}
-        ) from e
+        raise InvalidParamValueError("Invalid JSON format", error_details={"key": key, "reason": "invalid_json"}) from e
 
-    # Optional schema validation
     if schema is not None:
-        if validate is None:
-            # Developer error (missing dependency)
-            raise ProgrammingError("Schema validation requires jsonschema package")
-
         try:
-            validate(instance=parsed, schema=schema)
-        except ValidationError as e:
-            # Log full schema validation details for debugging
+            jsonschema.validate(instance=parsed, schema=schema)
+        except jsonschema.ValidationError as e:
             logger.debug(
                 f"JSON Schema validation failed: key={key!r}, path={list(e.path)}, message={e.message}, "
                 f"schema={schema!r}, instance={parsed!r}"
             )
-            # Abstract public message (no schema/instance details exposed)
             raise InvalidParamValueError(
                 f"Validation failed for field '{key or 'unknown'}'",
                 error_details={"key": key, "reason": "schema_validation_failed"},
@@ -272,19 +266,6 @@ def validate_json(
 
 ```python
 # lamb/utils/validators.py (modified)
-__all__ = [
-    # ... existing exports ...
-    "validate_json",  # NEW
-]
-```
-
-```python
-# lamb/utils/__init__.py (modified)
-from lamb.utils.validators import (
-    # ... existing imports ...
-    validate_json,  # NEW
-)
-
 __all__ = [
     # ... existing exports ...
     "validate_json",  # NEW
@@ -311,31 +292,30 @@ data = dpath_value(request_body, "config_json", transform=partial(validate_json,
 - `functools.partial` preferred over lambdas for transforms (clearer intent, better performance)
 - Users compose transforms as needed (existing pattern)
 
-### D.5 Optional Dependency Strategy
+**dpath_value semantics:** None-check ordering, `default=`/transform error interaction, and `req_type`-before-`transform` ordering are described in **AP-001 (DPath Value Enhancement, In Review)** — including its planned breaking change to `default` semantics. AP-008 relies on the current documented behavior and introduces no changes to `dpath_value`; Phase 3 includes integration tests for this interaction.
 
-**jsonschema library:** Optional (only for schema validation):
+### D.5 Dependency Strategy
+
+**jsonschema library:** Main dependency (Decision #2 — Approved):
 
 ```toml
 # pyproject.toml (modified)
-[project.optional-dependencies]
-# ... existing optional dependencies ...
-jsonschema = [
+[project]
+dependencies = [
+    # ... existing dependencies ...
     "jsonschema>=4.0",
 ]
-
-# Usage:
-# pip install "lamb[jsonschema]"
 ```
 
-**Module-level import check:** 
-- Checked once at module import (not per function call)
-- Zero overhead when schema validation not used
-- `ProgrammingError` if schema validation requested without jsonschema (developer error)
+**Rationale:**
+- Lightweight (~100 KB pure Python core + rpds-py with pre-built wheels)
+- Lighter than existing dependencies (boto3, celery, django, lxml, pillow)
+- Project already uses Rust toolchain (PyO3), so rpds-py is not a concern
+- Python 3.14+ eliminates importlib_metadata dependency
+- Avoids proliferating optional dependency extras for a single function
+- No module-level import check needed — direct import at top of module
 
-**Error message when not installed:**
-```python
-ProgrammingError: Schema validation requires jsonschema package
-```
+> **Version bound advisory (@breaking-guard):** `jsonschema>=4.0` is an unbounded floor — jsonschema 5.x satisfies it. No conflict with the current dependency set, but consider pinning `jsonschema>=4.0,<6` if the team wants to guard against a future incompatible major release. (Forward-compat hygiene note, not a backward-compat risk for lamb consumers.)
 
 ---
 
@@ -349,17 +329,16 @@ ProgrammingError: Schema validation requires jsonschema package
 | **JSON Schema Support** | Standard validation for JSON structures |
 | **Consistent Error Handling** | JSON errors wrapped in lamb exceptions with context |
 | **dpath_value Integration** | Clean pipeline: `transform=validate_json` |
-| **Optional Dependency** | Zero overhead (module-level import check) |
+| **Lightweight Dependency** | jsonschema ~100 KB, lighter than existing deps (boto3, celery, django) |
 | **Backward Compatible** | Existing code works unchanged |
 | **Production Ready** | Addresses common use case (15+ locations per project) |
-| **Validator Composition** | Reuses `validate_not_empty` (consistent behavior) |
+| **Whitespace-Safe Parsing** | Predicate composition (`validate_not_empty`, return discarded) preserves JSON internal whitespace (no trimming corruption) |
 | **Security** | Abstract error messages (no sensitive data exposure) |
 
 ### E.2 Drawbacks
 
-| Drawback | Mitigation |
-|----------|------------|
-| **Optional Dependency** | Users must install `jsonschema` separately for schema validation | Clear error messages with install instructions |
+| Drawback | Description | Mitigation |
+|----------|-------------|------------|
 | **API Complexity** | Another function to learn | Simple, intuitive API (similar to existing validators) |
 | **Schema Validation Overhead** | JSON Schema validation adds latency | Optional (only when `schema` parameter provided) |
 
@@ -380,7 +359,7 @@ This section contains all open decisions requiring stakeholder approval before i
 | **C: Both (re-export)** | Implement in one, re-export in other | Maximum discoverability | Code duplication |
 | **D: Separate module** | `lamb/utils/json_utils.py` | Dedicated module | Another module to learn |
 
-**Recommendation:** **Option A** — `validators.py`. Function name `validate_json` emphasizes validation (parsing is implicit). Consistent with existing validator patterns.
+**Decision:** **Option A** — `validators.py`. Function name `validate_json` emphasizes validation (parsing is implicit). Consistent with existing validator patterns. (Approved by stakeholder, 2026-12-11)
 
 ### F.2 JSON Schema Library
 
@@ -388,10 +367,11 @@ This section contains all open decisions requiring stakeholder approval before i
 
 | Option | Approach | Pros | Cons |
 |--------|----------|------|------|
-| **A: jsonschema Library** | Use `jsonschema` PyPI package | Full JSON Schema support, well-tested | Adds optional dependency |
-| **B: Custom Validation** | Implement basic validation only | No dependency | Limited schema support, reinventing wheel |
+| **A: jsonschema Library (main dep)** | Use `jsonschema` PyPI package as main dependency | Full JSON Schema support, well-tested, lightweight | Adds to core dependencies |
+| **B: jsonschema Library (optional)** | Use `jsonschema` PyPI package as optional | Zero overhead for non-users | Proliferates optional extras |
+| **C: Custom Validation** | Implement basic validation only | No dependency | Limited schema support, reinventing wheel |
 
-**Recommendation:** **Option A** — Use Python `jsonschema` library for v3.x (well-tested, full support).
+**Decision:** **Option A** — Use `jsonschema` as a main dependency. Lightweight relative to existing stack (~100 KB + rpds-py with wheels); avoids optional dependency sprawl for a single function. (Approved by stakeholder, 2026-12-11)
 
 ### F.3 Error Message Format & Security
 
@@ -403,7 +383,9 @@ This section contains all open decisions requiring stakeholder approval before i
 | **B: Detailed Messages** | `"Invalid JSON: {e.msg}"` + full `error_details` | Easier debugging | May expose sensitive data (JSON content, schema details) |
 | **C: Hybrid** | Abstract message + safe `error_details` + DEBUG logs with full details | Security + debuggability | Slightly more complex implementation |
 
-**Recommendation:** **Option C** — Abstract public messages (no sensitive data), safe `error_details` (`key`, `reason`), full details in DEBUG logs only. Consistent with security best practices.
+**Decision:** **Option C** — Abstract public messages (no sensitive data), safe `error_details` (`key`, `reason`), full details in DEBUG logs only. Consistent with security best practices. (Approved by stakeholder, 2026-12-11)
+
+> **Note (rev. 2026-12-12):** empty/None failure paths delegate to `validate_not_empty`/`validate_length` and carry their `error_details` format (bare `key`); `invalid_json` / `schema_validation_failed` / non-str-type paths keep the `{"key", "reason"}` shape. Security properties (no sensitive data in public messages/details) hold for all paths. Stakeholder accepted the mixed format; normalizing `validate_length` output is an optional additive follow-up (see J).
 
 ### F.4 allow_none Semantics
 
@@ -415,15 +397,15 @@ This section contains all open decisions requiring stakeholder approval before i
 | **B: Empty String Only** | `allow_none=True` allows empty string, None raises | Practical (empty string = missing) | Confusing (parameter name) |
 | **C: Both** | `allow_none=True` allows both None and empty string | Consistent with other validators | Less granular control |
 
-**Recommendation:** **Option C** — Both None and empty string. Consistent with `validate_length`, `validate_email`, etc.
+**Decision:** **Option C** — Both None and empty string. Consistent with `validate_length`, `validate_email`, etc. (Approved by stakeholder, 2026-12-11)
+
+> **Note (rev. 2026-12-12):** empty/None handling delegates to `validate_not_empty` (same code path as other validators), used as a predicate with the return value discarded.
 
 ---
 
 ## G. Implementation & Release Strategy
 
 ### G.1 Release Strategy: v3.x Additive Feature
-
-> **This is a v3.x proposal** — `validate_json` is purely additive (no breaking changes).
 
 | Aspect | Approach |
 |--------|----------|
@@ -433,7 +415,6 @@ This section contains all open decisions requiring stakeholder approval before i
 | **Compatibility** | 100% backward compatible (existing calls unchanged) |
 
 **Rationale:**
-- `validate_json` is new function (no breaking changes)
 - Can be released immediately in v3.x
 - Users can adopt incrementally
 - Independent of AP-004 (unified processing module)
@@ -454,22 +435,25 @@ Documentation will include:
   - [ ] Create characterization tests for current manual JSON parsing patterns
   - [ ] Document existing error handling patterns (`json.JSONDecodeError`, etc.)
   - [ ] Capture production use cases (15+ locations per project)
-  - [ ] **Per `🔴 LMB-08M002`:** Characterization tests before any refactoring
+  - [ ] **Per `🔴 DEV-004`:** Characterization tests before any refactoring
 
 - [ ] **Phase 1: Python Implementation**
+  - [ ] Add dependency via `uv add "jsonschema>=4.0"` to main `dependencies` (requires user approval — 🔴 LMB-03M003; @developer only — 🔴 LMB-03M004)
+  - [ ] Add module-qualified imports: `import django.core.exceptions as django_exc`, `import jsonschema`
+  - [ ] Switch `validate_email`/`validate_url` except-clauses to `django_exc.ValidationError` (stakeholder-approved; behavior identical — same class object)
   - [ ] Implement `validate_json()` in `lamb/utils/validators.py`
-  - [ ] Use validator composition (`validate_not_empty` for empty string handling)
+  - [ ] Use `validate_not_empty` as a predicate (pass `key=`, discard return value; original unmutated value goes to `json.loads`)
+  - [ ] Keep explicit `isinstance(value, str)` check (bytes/list/dict pass the predicate via `len()`)
+  - [ ] Use `jsonschema.validate(...)` / `except jsonschema.ValidationError` (module-qualified)
   - [ ] Add to `__all__` exports
-  - [ ] Add to `lamb/utils/__init__.py` re-exports
 
 - [ ] **Phase 2: Error Handling & Security**
   - [ ] Wrap `json.JSONDecodeError` in `InvalidParamValueError` (abstract message, no JSON content)
   - [ ] Wrap `jsonschema.ValidationError` in `InvalidParamValueError` (abstract message, no schema/instance details)
-  - [ ] `error_details` contains only safe metadata (`key`, `reason`), no raw values
+  - [ ] `error_details` contains only safe metadata, no raw values (`invalid_json` / `schema_validation_failed` / non-str paths: `{"key", "reason"}`; empty/None paths: delegated to `validate_length` — bare `key`)
   - [ ] Preserve original exception in `__cause__` for internal debugging
   - [ ] **DEBUG logging:** Full details (value snippets, schema, instance) for troubleshooting
   - [ ] **Public messages:** Abstract, no sensitive data exposure
-  - [ ] `ProgrammingError` for missing jsonschema (module-level check)
 
 - [ ] **Phase 3: Testing**
   - [ ] Characterization tests for existing patterns (baseline)
@@ -478,9 +462,11 @@ Documentation will include:
   - [ ] Test `allow_none` behavior (None, empty string, whitespace)
   - [ ] Test `key` parameter in error messages
   - [ ] Test `dpath_value` integration with `partial(validate_json, schema=...)`
-  - [ ] Test optional `jsonschema` dependency (not installed scenario)
-  - [ ] Test validator composition (`validate_not_empty` integration)
-  - [ ] **Per `LMB-05S001` and `LMB-07S005`:** Full test coverage
+  - [ ] Test whitespace preservation (internal whitespace in JSON string literals is NOT collapsed — predicate return discarded)
+  - [ ] Test predicate integration: None/empty/whitespace with `allow_none=True/False` — exception types match F.4; empty/None errors carry `validate_length` format
+  - [ ] Test non-str inputs (int/bytes/list/dict) raise `InvalidParamTypeError` (current str-only contract)
+  - [ ] Test `dpath_value` interaction (per AP-001 semantics): `None` field + `allow_none=True`; `default=` swallowing transform errors; `req_type`-before-`transform` ordering
+  - [ ] **Per `🔴 TEST-001`–`TEST-006`:** Full test coverage
 
 - [ ] **Phase 4: Documentation**
   - [ ] API reference for `validate_json()`
@@ -495,13 +481,14 @@ Documentation will include:
 
 - [ ] Characterization tests created (baseline for existing patterns)
 - [ ] `validate_json()` implemented in `lamb/utils/validators.py`
-- [ ] Validator composition works (`validate_not_empty` integration)
+- [ ] Predicate composition (`validate_not_empty`, return discarded) preserves JSON internal whitespace (no trimming corruption)
 - [ ] Basic JSON parsing works (valid/invalid JSON)
 - [ ] JSON Schema validation works (with `jsonschema` library)
 - [ ] Error handling consistent with lamb exceptions
 - [ ] `dpath_value` integration works (`transform=partial(validate_json, schema=...)`)
-- [ ] Optional dependency: zero overhead when `jsonschema` not installed
-- [ ] Full test coverage (parsing, validation, error handling, composition)
+- [ ] jsonschema added to main dependencies in pyproject.toml
+- [ ] Module-qualified exception style applied (`django_exc` / `jsonschema`); `validate_email`/`validate_url` behavior unchanged
+- [ ] Full test coverage (parsing, validation, error handling, whitespace preservation)
 - [ ] Documentation completed (API reference, examples, `partial` usage)
 
 ---
@@ -510,10 +497,10 @@ Documentation will include:
 
 | # | Question | Decision | Status |
 |---|----------|----------|--------|
-| 1 | Function location? | **Option A: validators.py** | ⏳ TBD |
-| 2 | JSON Schema library? | **Option A: jsonschema PyPI** | ⏳ TBD |
-| 3 | Error message format? | **Option C: Both (message + error_details)** | ⏳ TBD |
-| 4 | allow_none semantics? | **Option C: Both None and empty string** | ⏳ TBD |
+| 1 | Function location? | **Option A: validators.py** | ✅ Approved |
+| 2 | JSON Schema library? | **Option A: jsonschema as main dependency** | ✅ Approved |
+| 3 | Error message format? | **Option C: Hybrid (abstract message + error_details + DEBUG logs)** | ✅ Approved |
+| 4 | allow_none semantics? | **Option C: Both None and empty string** | ✅ Approved |
 
 ---
 
@@ -522,19 +509,21 @@ Documentation will include:
 - [ ] **Characterization Tests (First!)**
   - [ ] Document existing JSON parsing patterns in production code
   - [ ] Create characterization tests for current error handling
-  - [ ] **Per `🔴 LMB-08M002`:** Characterization tests before implementation
+  - [ ] **Per `🔴 DEV-004`:** Characterization tests before implementation
 
 - [ ] **Implementation**
   - [ ] Implement `validate_json()` in `lamb/utils/validators.py`
-  - [ ] Use validator composition (`validate_not_empty` for empty string handling)
+  - [ ] Use `validate_not_empty` as a predicate (pass `key=`, discard return value; original value goes to `json.loads`)
+  - [ ] Module-qualified imports: `django_exc` (switch `validate_email`/`validate_url` except-clauses) + `jsonschema`
   - [ ] Add `validate_json` to `__all__` exports
-  - [ ] Add to `lamb/utils/__init__.py` re-exports
 
 - [ ] **Testing**
   - [ ] Test JSON Schema validation with various schemas
   - [ ] Test `dpath_value` integration with `functools.partial`
-  - [ ] Test validator composition (`validate_not_empty` integration)
-  - [ ] Test `allow_none` behavior (None, empty string, whitespace)
+  - [ ] Test whitespace preservation (internal whitespace in JSON string literals is NOT collapsed)
+  - [ ] Test `allow_none` behavior (None, empty string, whitespace) + predicate-integration error formats
+  - [ ] Test non-str inputs (int/bytes/list/dict) → `InvalidParamTypeError` (str-only contract)
+  - [ ] Test `dpath_value` interaction per AP-001 semantics (None+allow_none, default swallowing, req_type ordering)
   - [ ] Task for @test-engineer: Full test coverage (characterization + new tests)
 
 - [ ] **Documentation**
@@ -543,8 +532,12 @@ Documentation will include:
   - [ ] Task for @technical-writer: API documentation and examples
 
 - [ ] **Review**
-  - [ ] Task for @python-dev: Review Python implementation
-  - [ ] Task for @breaking-guard: Verify zero breaking changes
+  - [ ] Task for @developer: Review Python implementation
+  - [ ] Task for @breaking-guard: Verify zero breaking changes (incl. exception-reference refactor in `validate_email`/`validate_url`)
+
+- [ ] **Future work (out of scope for AP-008)**
+  - [ ] Candidate: widen `validate_json` accepted types to `bytes` (`json.loads` supports bytes natively)
+  - [ ] Candidate: normalize `validate_length`/`validate_not_empty` error output (`error_details` → `{"key", "reason"}` dict) — additive, separate task
 
 ---
 
@@ -557,7 +550,7 @@ Principal Python Framework Architect & Vladimir Konev
 07 December 2026
 
 ### K.3 Last Updated
-07 December 2026
+13 December 2026
 
 ---
 
@@ -669,7 +662,7 @@ except json.JSONDecodeError as e:
     raise InvalidParamValueError("Invalid JSON format")
 
 # v3.x (with validate_json) - RECOMMENDED
-from lamb.utils import validate_json
+from lamb.utils.validators import validate_json
 
 data = validate_json(request_body["config_json"])
 # Security: Abstract error messages, full details in DEBUG logs
@@ -691,7 +684,8 @@ data = validate_json(request_body["config_json"], schema=schema)
 
 ```python
 from functools import partial
-from lamb.utils import dpath_value, validate_json
+from lamb.utils import dpath_value
+from lamb.utils.validators import validate_json
 
 # Simple parsing
 data = dpath_value(request_body, "config_json", transform=validate_json)

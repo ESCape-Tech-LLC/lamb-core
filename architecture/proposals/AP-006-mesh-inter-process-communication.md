@@ -112,12 +112,12 @@ When state changes in one instance, **other instances are not notified**:
 
 All changes must meet the following requirements:
 
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
-- Preservation of public interfaces according to `LMB-08M001` (except documented breaking changes)
-- CHANGELOG documentation according to `LMB-03M001`
-- Characterization tests before refactoring (per `🔴 LMB-08M002`)
-- Documentation updates per `🔴 LMB-09M001`
+- Preservation of public interfaces per `🔴 DEV-007`, `🔴 DEV-006`, `🔴 ARCH-203`, `GUARD-001`–`GUARD-004` (except documented breaking changes)
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Characterization tests before refactoring (per `🔴 DEV-004`)
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101`
 - **New requirement**: Async-first design with sync compatibility for CLI
 - **New requirement**: Pluggable backend architecture (Redis, Kafka, NATS, Local)
 
@@ -675,7 +675,7 @@ SQLAlchemy's event system provides a mature pattern for handler registration:
 
 ### F.8 Backend Configuration Strategy
 
-**Related:** See [Appendix A.2](#a2-configuration-structure-requires-design) for configuration examples. See [Appendix F](#appendix-f-existing-redis-pool-pattern) for existing Redis pool pattern used in projects. See [Appendix G.1](#g1-code-review-summary) for @python-dev review findings.
+**Related:** See [Appendix A.2](#a2-configuration-structure-requires-design) for configuration examples. See [Appendix F](#appendix-f-existing-redis-pool-pattern) for existing Redis pool pattern used in projects. See [Appendix G.1](#g1-code-review-summary) for @developer review findings.
 
 **Question:** What strategy should be used for `backend_config` structure?
 
@@ -685,7 +685,7 @@ SQLAlchemy's event system provides a mature pattern for handler registration:
 | **B: Direct Configuration** | `backend_config: {"url": "redis://...", "channel": "..."}` | Full control, no dependency on service configs | Duplication if same Redis used elsewhere |
 | **C: Hybrid** (proposed) | `backend_config: {"service_config_key": "generic", "pool_config": {...}}` | Best of both: reuse service config + mesh-specific pool settings | More complex implementation |
 
-**Proposal (from @python-dev review):** **Option C (Hybrid)** — Reuse existing service configuration with mesh-specific pool overrides.
+**Proposal (from @developer review):** **Option C (Hybrid)** — Reuse existing service configuration with mesh-specific pool overrides.
 
 **Proposed Structure:**
 ```python
@@ -705,7 +705,7 @@ LAMB_MESH_CONFIG = {
 }
 ```
 
-**Implementation Notes (from @python-dev):**
+**Implementation Notes (from @developer):**
 - Phase 1: Implement as `lamb.mesh.backends.redis._get_redis_pool()` (private to mesh)
 - Phase 2: Extract to `lamb/service/redis/pool.py` as general utility
 - Validate that `channel`/`stream`/`topic` is always present (backend-specific)
@@ -900,12 +900,12 @@ Documentation will include:
 
 ### Mesh Implementation (Phase 1)
 
-- [ ] **@python-dev**: Implement `lamb.mesh` module core (`base.py`, `bus.py`, `config.py`, `registry.py`, `dedup.py`)
-- [ ] **@python-dev**: Implement backends (`LocalBackend`, `RedisPubSubBackend`)
-- [ ] **@python-dev**: Implement computed settings (`_infer_worker_type()`, `_infer_runner()`, `_infer_instance_id()`)
-- [ ] **@python-dev**: Extend `inject_app_defaults()` with dynamic value computation
-- [ ] **@python-dev**: Add `LAMB_APP_*` defaults to `lamb/settings.py`
-- [ ] **@python-dev**: Create CLI command `mesh_publish`
+- [ ] **@developer**: Implement `lamb.mesh` module core (`base.py`, `bus.py`, `config.py`, `registry.py`, `dedup.py`)
+- [ ] **@developer**: Implement backends (`LocalBackend`, `RedisPubSubBackend`)
+- [ ] **@developer**: Implement computed settings (`_infer_worker_type()`, `_infer_runner()`, `_infer_instance_id()`)
+- [ ] **@developer**: Extend `inject_app_defaults()` with dynamic value computation
+- [ ] **@developer**: Add `LAMB_APP_*` defaults to `lamb/settings.py`
+- [ ] **@developer**: Create CLI command `mesh_publish`
 
 ### Testing (Phase 1)
 
@@ -933,9 +933,9 @@ Documentation will include:
 
 ### Mesh Extensions (Phase 2)
 
-- [ ] **@python-dev**: Implement `RedisStreamsBackend` (delivery guarantees)
-- [ ] **@python-dev**: Implement `KafkaBackend` (community contribution)
-- [ ] **@python-dev**: Implement `NatsBackend` (community contribution)
+- [ ] **@developer**: Implement `RedisStreamsBackend` (delivery guarantees)
+- [ ] **@developer**: Implement `KafkaBackend` (community contribution)
+- [ ] **@developer**: Implement `NatsBackend` (community contribution)
 - [ ] **@test-engineer**: Create Docker Compose infrastructure for Kafka/NATS
 - [ ] **@test-engineer**: Write integration tests for Phase 2 backends
 - [ ] **@test-engineer**: Performance benchmarks (latency, throughput per backend)
@@ -2103,14 +2103,14 @@ LAMB_MESH_CONFIG = {
 ## Appendix G: Agent Review Findings (v21)
 
 **Review Date:** 06 December 2026  
-**Reviewers:** @python-dev, @test-engineer, @breaking-guard, @technical-writer  
+**Reviewers:** @developer, @test-engineer, @breaking-guard, @technical-writer  
 **Document Version:** v21
 
 This appendix summarizes findings from the comprehensive agent review of AP-006. All findings are preserved here for future reference and discussion with library developers.
 
 ---
 
-### G.1 Code Review Summary (@python-dev)
+### G.1 Code Review Summary (@developer)
 
 #### Critical Issues (Must Fix Before Implementation)
 
@@ -2318,7 +2318,7 @@ LAMB_MESH_CONFIG = {
 2. ✅ Documentation updated
 3. ✅ `LAMB_MESH_ENABLED=False` default preserved
 4. ✅ Cross-mesh validation implemented
-5. ✅ CHANGELOG updated (per 🔴 LMB-03M001)
+5. ✅ CHANGELOG updated (per `🔴 DOC-201`–`DOC-204`)
 
 ---
 
@@ -2400,7 +2400,7 @@ LAMB_MESH_CONFIG = {
 
 | Reviewer | Completion | Quality Target | Status |
 |----------|------------|----------------|--------|
-| @python-dev | 100% | Code correctness | ✅ Complete |
+| @developer | 100% | Code correctness | ✅ Complete |
 | @test-engineer | 100% | Test coverage >90% | ✅ Complete |
 | @breaking-guard | 100% | Compatibility audit | ✅ Complete |
 | @technical-writer | 100% | Documentation quality 90/100 | ✅ Complete |

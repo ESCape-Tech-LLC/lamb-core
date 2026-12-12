@@ -97,12 +97,12 @@ The current `dpath_value()` function lacks native support for structured data va
 
 All changes must meet the following requirements:
 
-- Testing according to `LMB-05S001` and `LMB-07S005`
+- Testing according to `🔴 TEST-001`–`TEST-006` and `tests/TESTING.md`
 - New modules must have full test coverage
-- Preservation of public interfaces according to `LMB-08M001` (zero breaking changes)
-- CHANGELOG documentation according to `LMB-03M001`
-- Characterization tests before refactoring (per `🔴 LMB-08M002`)
-- Documentation updates per `🔴 LMB-09M001`
+- Preservation of public interfaces per `🔴 DEV-007`, `🔴 DEV-006`, `🔴 ARCH-203`, `GUARD-001`–`GUARD-004` (zero breaking changes)
+- CHANGELOG documentation per `🔴 DOC-201`–`DOC-204` and `@lamb-changelog-collect` skill
+- Characterization tests before refactoring (per `🔴 DEV-004`)
+- Documentation updates per `🔴 DEV-005`, `🔴 LMB-04M001`, `DOC-001`–`DOC-101`
 - **Optional dependency:** Pydantic must be optional (not in runtime dependencies)
 - **Backward compatibility:** Existing `dpath_value` calls must work unchanged
 - **Error handling:** Pydantic validation errors must be wrapped in `InvalidParamValueError`
@@ -608,7 +608,7 @@ Documentation will include:
 - [ ] Support empty key_path for full-body validation
 - [ ] Create characterization tests for Pydantic integration
 - [ ] Document Pydantic integration patterns
-- [ ] Task for @python-dev: Review Pydantic integration design
+- [ ] Task for @developer: Review Pydantic integration design
 - [ ] Task for @test-engineer: Characterization tests for Pydantic scenarios
 - [ ] Task for @breaking-guard: Verify zero breaking changes
 - [ ] Task for @technical-writer: Pydantic integration guide
