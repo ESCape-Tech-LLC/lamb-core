@@ -1,27 +1,20 @@
 # Tests TODO
 
-**Last updated:** 2026-12-02  
-**Status:** 1219 passed, 3 skipped, 1 failed
+**Last updated:** 2026-12-12  
+**Status:** 1293 passed, 4 skipped, 0 failed
 
 ---
 
 ## 🔴 Known Failures
 
-### 1. Async Pool Test (Flaky)
-- **Test:** `tests/performance/test_redis_cache_performance.py::TestRedisConnectionPoolPerformance::test_performance_pool_async[50]`
-- **Issue:** Intermittent failure in async pool performance test
-- **Symptoms:** Passes ~80-90% of runs, occasionally fails with connection errors
-- **Priority:** LOW — benchmark only, doesn't affect production
-- **Workaround:** Re-run test if it fails
-
-### 2. ExecutionTimeMeter — IndexError (Empty Markers)
+### 1. ExecutionTimeMeter — IndexError (Empty Markers)
 - **Location:** `lamb/execution_time/meter.py:41`
 - **Issue:** `get_total_time()` raises `IndexError` when `_markers` is empty
 - **Code:** `return self._markers[len(self._markers) - 1].timestamp - self.start_time`
 - **Fix:** Add check `if not self._markers: return 0.0`
 - **Priority:** MEDIUM — can break if meter used without markers
 
-### 3. ExecutionTimeMeter — ZeroDivisionError (Single Marker)
+### 2. ExecutionTimeMeter — ZeroDivisionError (Single Marker)
 - **Location:** `lamb/execution_time/meter.py:54`
 - **Issue:** Division by zero when only one marker exists or total_elapsed is 0
 - **Code:** `percentage = elapsed_relative / total_elapsed * 100`
@@ -83,6 +76,7 @@ These skips are intentional and documented in code:
 4. **Pool Leak Test** — Fixed async client usage (removed sync calls without await)
 5. **Valkey JSON Extension** — Confirmed JSON module available, 4 tests passing
 6. **dpath_value under `override_settings`** — Fixed `isinstance` dispatch in `lamb/utils/dpath.py:123` to recognize `LazySettings` (`Settings | LazySettings`); previously `override_settings` swapped `settings._wrapped` to `UserSettingsHolder`, so reads of `LAMB_RESPONSE_*` settings fell through to `_impl_dict` and broke the first `JsonResponse` / silently ignored `LAMB_RESPONSE_EXCEPTION_SERIALIZER`. Custom-serializer + full-stack 404 tests now pass (target suite: 202 passed)
+7. **Flaky async pool test (`RuntimeError: Event loop is closed`)** — added a class-scoped autouse fixture in `tests/performance/test_redis_cache_performance.py` clearing the module-level `_redis_pool_registry` before/after each test class. `redis.asyncio` connections are bound to the event loop they were created on, and pytest-asyncio runs each test class on its own loop (`asyncio_default_test_loop_scope = "class"`), so the pool class was reusing a pool built on a previous, already-closed loop. Test-infra issue (global pool singleton + per-class loops), not a production bug (single ASGI loop for the app lifetime). Verified: 3 consecutive full-file runs, 29 passed each.
 
 ---
 
