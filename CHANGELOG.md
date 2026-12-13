@@ -18,10 +18,10 @@
 - ai: `agents rules` - migrated to two-level rule system (global `LMB-*` + domain `{ROLE}-*`, OpenCode v2 format); general rules revised, status model and collaboration workflow defined
 - ai: `agents rules` - local references introduced for reference projects (`LMB-11`; `.local-references.md` gitignored)
 - ai: `agents` - permission rules reordered for correct last-match-wins semantics
-- ai: `agents` - docker compose test and `./scripts/*` shell permissions granted to developer/test-engineer *(uncommitted)*
+- ai: `agents` - docker compose test and `./scripts/*` shell permissions granted to developer/test-engineer
 - ai: `commands` - `lamb-agents-audit` revised; `lamb-tmp-cleanup` command added
 - ai: `changelog skill` - add with intelligent three-source merge (git commits + diffs + existing content)
-- ai: `docker-orchestrate skill` - promoted from draft to ACTIVE after end-to-end debugging; Kafka bootstrap check fixed *(uncommitted)*
+- ai: `docker-orchestrate skill` - promoted from draft to ACTIVE after end-to-end debugging; Kafka bootstrap check fixed
 - ai: `opencode` - remove opencode.json (not respected in Air)
 
 **Refactoring:**
@@ -42,8 +42,8 @@
 
 **Bug Fixes:**
 
-- fix: `scripts/wait-for-healthy` - fix `set -e` pitfalls (bare `shift`, `state` shadowing); add undeterminable-health error branch *(uncommitted)*
-- fix: `scripts/start-test-env` - Kafka topic creation via `kafka-1:9092`; fail loudly instead of silent skip *(uncommitted)*
+- fix: `scripts/wait-for-healthy` - fix `set -e` pitfalls (bare `shift`, `state` shadowing); add undeterminable-health error branch
+- fix: `scripts/start-test-env` - Kafka topic creation via `kafka-1:9092`; fail loudly instead of silent skip
 
 **Tests:**
 
@@ -61,7 +61,7 @@
 - docs: `technical` - deeply revised and actualized; add writer guideline
 - docs: `dpath` - `lamb/utils/dpath.py` docstrings expanded (Args/Returns/Raises/Examples for all engines)
 - docs: `logo` - add project logo (`logo.svg`)
-- docs: `WRITER-GUIDE` - link two-level rule system (`DOC-001`–`DOC-204`); quality score updated *(uncommitted)*
+- docs: `WRITER-GUIDE` - link two-level rule system (`DOC-001`–`DOC-204`); quality score updated
 - docs: `LICENSE` - add MIT license file
 - docs: `CHANGELOG` - restore historical entries in `CHANGELOG_OLD.md`
 - docs: `validators` - document `validate_json` (API reference, usage patterns, JSON Schema examples, error handling, security model); add `validate_length`/`validate_not_empty` error-details reference (dict-shaped `{"key", "reason"}` with reason codes); note complete docstrings for all validators (AP-008 Amendments 4-6)
