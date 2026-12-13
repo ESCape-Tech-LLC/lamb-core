@@ -160,7 +160,7 @@ For detailed documentation, see:
 ### Utilities
 - [DPath](./docs/utilities/dpath.md) — Safe nested dictionary access with Docker secrets support
 - [Collections](./docs/utilities/collections.md) — Filters, sorting, pagination
-- [Validators](./docs/utilities/validators.md) — Data validation and transformation
+- [Validators](./docs/utilities/validators_transformers.md) — Data validation and transformation
 
 ### Reference
 - [Settings](./docs/reference/settings.md) — Complete framework settings reference

@@ -9,13 +9,13 @@
 | [AP-005](proposals/AP-005-pydantic-dpath-integration.md) | Pydantic Model Support for dpath_value | v4.0           | Draft    | 2026-11-30 | 2026-12-13 |        | Vladimir Konev & Principal Python Framework Architect |
 | [AP-006](proposals/AP-006-mesh-inter-process-communication.md) | Mesh Inter-Process Communication | v3.x | In Review | 2026-12-03 | 2026-12-13 | | Vladimir Konev & Principal Python Framework Architect |
 | [AP-007](proposals/AP-007-websocket-middleware.md) | WebSocket Middleware for Django Channels | v3.8 / v4.0 | In Review | 2026-12-04 | 2026-12-13 | | Vladimir Konev & Principal Python Framework Architect |
-| [AP-008](proposals/AP-008-validate-json.md) | JSON String Validation with JSON Schema Support | v3.x | Approved | 2026-12-07 | 2026-12-13 | | Vladimir Konev & Principal Python Framework Architect |
+| [AP-008](proposals/AP-008-validate-json.md) | JSON String Validation with JSON Schema Support | v3.x | Implemented | 2026-12-07 | 2026-12-13 | | Vladimir Konev & Principal Python Framework Architect |
 
 ## Architecture Documents
 
 | Document    | Title                           | Purpose                            |
 |-------------|---------------------------------|------------------------------------|
-| overview.md | Framework Architecture Overview | System prompt for framework agents |
+| overview.md | Framework Architecture Overview | System prompt for framework agents (architecture map + agent working conventions §11) |
 
 ## Status Definitions
 

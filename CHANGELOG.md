@@ -6,8 +6,14 @@
 
 - break: `pyproject` - Python 3.14+ only (`requires-python` >=3.13 → >=3.14); 3.13 classifier dropped
 
+**Features:**
+
+- feat: `lamb.utils.validators` - add `validate_json()` for JSON string/bytes parsing with optional JSON Schema validation (AP-008); accepts `str | bytes` (`json.loads` handles bytes natively — UTF-8/16/32 BOM sniffing); invalid schemas split by fault kind — `InvalidParamValueError` (definition, `invalid_schema`) / `InvalidParamTypeError` (argument type, `schema_type_mismatch`); integrates with `dpath_value` via `transform` and `functools.partial`
+- feat: `lamb.utils.validators` - `validate_length`/`validate_not_empty` `error_details` normalized from bare key to `{"key", "reason"}` dict (reasons: `empty_value`, `type_mismatch`, `too_short`, `too_long`); messages unchanged; `bytes` trimmed symmetric with `str` (MINOR behavioral change on released validators, AP-008 Amendments 4-5)
+
 **AI:**
 
+- ai: `architecture` - finalize AP-008: status Implemented (Amendments 1-6, boolean-schema allowlist pinned); agent working conventions (docstring style, raise-chain tracking) merged into `architecture/overview.md` §11; AP-009 withdrawn; exact line references pruned from AP-008
 - ai: `agents` - 6 roles introduced (`architect`, `developer`, `test-engineer`, `breaking-guard`, `technical-writer`, `agents-maintainer`) with permissions and modes of operation
 - ai: `agents rules` - migrated to two-level rule system (global `LMB-*` + domain `{ROLE}-*`, OpenCode v2 format); general rules revised, status model and collaboration workflow defined
 - ai: `agents rules` - local references introduced for reference projects (`LMB-11`; `.local-references.md` gitignored)
@@ -26,8 +32,13 @@
 
 **Dependencies:**
 
+- dep: `pyproject` - bump dependency versions (`uv-upsync`): django-ipware 8→9.0.1, pytest-asyncio 0.21→1.5.0, jsonschema floor 4.0→4.26.0, lxml 6.1.3→6.2.1, psycopg 3.3.9→3.3.10; verified: 1118 unit + 147 integration tests green
 - dep: `pyproject` - `aioredis` removed from runtime dependencies (unused; code uses `redis.asyncio`)
-- dep: `pyproject` - `ipykernel` added to runtime dependencies
+- dep: `pyproject` - `jsonschema` added to runtime dependencies (JSON Schema validation for `validate_json`)
+- dep: `pyproject` - dependency cleanup: `ipykernel` removed (zero imports, pulled 12 transitive jupyter-stack packages from a playground notebook); `aiofile` removed (typo — code imports `aiofiles`); `aiohttp` removed from runtime dependencies (no framework imports; still available transitively via `aioboto3` → `aiobotocore`)
+- dep: `pyproject` - `aiofiles` added as explicit runtime dependency (direct import in `lamb.service.aws`; previously only transitive via `aiobotocore`)
+- dep: `pyproject` - `psycopg[c]>=3.3.9` promoted from dev group to runtime dependencies (sync/async `psycopg` v3 driver support in `lamb.db.config` is a runtime capability)
+- dep: `pyproject` - duplicate `asyncpg` removed from dev group (retained in runtime dependencies with `>=0.32.0`)
 
 **Bug Fixes:**
 
@@ -36,11 +47,13 @@
 
 **Tests:**
 
+- tests: `validators` - split into per-validator modules under `tests/unit/utils/validators/` (dpath/ convention); `validate_json` contract suite incl. invalid-schema and boolean-schema allowlist pins (+14 tests)
 - tests: `infrastructure` - add Docker Compose harness with health checks for integration testing
 - tests: `coverage` - add initial tests for transformers, core utils, dpath; improve unit/integration/performance coverage
 - tests: `settings` - fix settings and infra configurations; exclude legacy temporal tests
-- tests: `dependencies` - dev group extended: `coverage`, `pytest-asyncio`, `pytest-cov`, `psycopg`, `faststream`, `asyncpg` for test reporting
+- tests: `dependencies` - dev group extended: `coverage`, `pytest-asyncio`, `pytest-cov`, `faststream` for test reporting
 - tests: `config` - pytest strict markers/config addopts, markers registry, coverage run/report config in pyproject
+- tests: `conftest` - remove dead `mock_aiohttp_session` fixture (unused; referenced `aiohttp` removed from runtime dependencies)
 
 **Documentation:**
 
@@ -51,9 +64,11 @@
 - docs: `WRITER-GUIDE` - link two-level rule system (`DOC-001`–`DOC-204`); quality score updated *(uncommitted)*
 - docs: `LICENSE` - add MIT license file
 - docs: `CHANGELOG` - restore historical entries in `CHANGELOG_OLD.md`
+- docs: `validators` - document `validate_json` (API reference, usage patterns, JSON Schema examples, error handling, security model); add `validate_length`/`validate_not_empty` error-details reference (dict-shaped `{"key", "reason"}` with reason codes); note complete docstrings for all validators (AP-008 Amendments 4-6)
 
 **Chores:**
 
+- chore: `pyproject` - reformat with `pyproject-fmt`; drop `PyPy` classifier (CPython-only: C-extension deps, no PyPy 3.14)
 - chore: update `ruff` to v0.17.6 and add PyPI classifiers
 
 ---

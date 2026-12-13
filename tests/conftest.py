@@ -331,34 +331,6 @@ def s3_async_client(minio_endpoint, minio_credentials):
 
 
 # =============================================================================
-# HTTP / aiohttp Fixtures
-# =============================================================================
-
-
-@pytest.fixture
-def mock_aiohttp_session():
-    """Mock aiohttp ClientSession for unit tests.
-
-    Provides async mock session with configurable responses.
-    """
-    from unittest.mock import AsyncMock, patch
-
-    with patch("aiohttp.ClientSession") as mock_session_class:
-        mock_session = AsyncMock()
-        mock_session.__aenter__ = AsyncMock(return_value=mock_session)
-        mock_session.__aexit__ = AsyncMock(return_value=None)
-
-        mock_response = AsyncMock()
-        mock_response.status = 200
-        mock_response.json = AsyncMock(return_value={})
-        mock_response.text = AsyncMock(return_value="{}")
-        mock_session.get.return_value = mock_response
-
-        mock_session_class.return_value = mock_session
-        yield mock_session
-
-
-# =============================================================================
 # Dpath Engine Fixtures
 # =============================================================================
 

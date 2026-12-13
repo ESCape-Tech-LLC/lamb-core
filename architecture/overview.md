@@ -246,7 +246,42 @@ Consistent patterns for service integration:
 - Graceful degradation strategies
 - Self-healing and auto-recovery mechanisms
 
-## 11. Conclusion
+## 11. Agent Working Conventions
+
+> Operational conventions for agents working on the framework. Complements the architectural map above and the rule system in `AGENTS.md`. This is the authoritative home for docstring style and exception-chain-tracking practices.
+
+### 11.1 Docstring Style
+
+**Standard:** Google-style docstrings — a one-line summary, then `Args:` / `Returns:` / `Raises:` sections. Canonical reference: `validate_json` and its sibling validators in `lamb/utils/validators.py` (established by AP-008 Amendment 6).
+
+- Every public function/method MUST carry a docstring in this format.
+- `Raises:` MUST enumerate each exception type that can escape the function, with `reason` codes and/or `__cause__` notes where applicable (see §11.2).
+
+**Ask-if-missing rule:** when an agent encounters code whose docstring is **missing** or **not in the standard format**, it MUST NOT silently skip it and MUST NOT silently rewrite it — it MUST ask the stakeholder/parent: *"should I add / normalise this docstring?"*. This keeps scope under human control and prevents drift.
+
+### 11.2 Exception (Raise) Chain Tracking
+
+**Depth tracking:** `Raises:` documentation MUST capture the **full depth** of the exception chain — direct, delegated, wrapped, and re-raised exceptions — traced across delegation/wrapping boundaries, not just the immediate `raise` statements.
+
+**Worked example — `validate_phone_number`** (`lamb/utils/validators.py:156-200`):
+- Hierarchy: `InvalidParamValueError` ⊂ `ClientError` ⊂ `ApiError` (`lamb/exc.py:196/117/75`).
+- Empty `str` input delegates to `validate_length` **before** the `try` (:181-182) → may raise `InvalidParamValueError` (reason `"empty_value"`), propagating unwrapped.
+- Parse / validity-check failures (`PhoneNumber()`, `region.upper()`, `is_valid_number()`) → `except Exception` (:195-196) → wrapped in `InvalidParamValueError("Phone number validation failed")`, original exception preserved in `__cause__`.
+- Region-invalid result (`check_valid`) → **direct** `raise InvalidParamValueError("Phone number is not valid")` (:198-199), placed outside the wrapping `try` so its specific message is never re-wrapped. (An earlier revision shielded this raise with `except ApiError: raise`; that guard was removed once it was established that the only `ApiError` origining inside the `try` was the internal `InvalidParamValueError` — the contract is now explicit in the code structure.)
+- **Net public surface:** only `InvalidParamValueError` escapes (three message variants). `sqlalchemy_utils`/parse exception types never leak — they live in `__cause__` for debugging.
+
+**Impact tracking on change:** when updating/refactoring, agents MUST trace the effect on exception chains and update the accompanying documentation (docstrings, `docs/**`, CHANGELOG) in the same effort.
+
+**Responsibility split:** this practice lives **between @breaking-guard and @technical-writer** — neither owns it alone:
+- @breaking-guard (`GUARD-004`) flags exception-surface / behavioural shifts during compatibility audits.
+- @technical-writer propagates the confirmed change into `docs/**` + CHANGELOG.
+- The parent orchestrator MUST consult both whenever a change touches the exception surface.
+
+### 11.3 Codification note
+
+These conventions are candidates for promotion into the formal rule system (`AGENTS.md` global rules and/or `.opencode/agents/{breaking-guard,technical-writer}.md` role rules). Until then, this section is the authoritative philosophy home.
+
+## 12. Conclusion
 
 Lamb's architecture balances the power of Django with modern async capabilities while maintaining clean separation of concerns. Its modular design enables agents to work on isolated components while preserving system integrity through well-defined interfaces and contracts.
 

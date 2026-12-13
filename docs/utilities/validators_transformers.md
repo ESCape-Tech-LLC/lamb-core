@@ -9,7 +9,7 @@ In real-world applications, you'll often need to validate user inputs (checking 
 **Validators** (`lamb.utils.validators`):
 - Validate and normalize input values
 - Raise exceptions on invalid data
-- Examples: `validate_email`, `validate_length`, `validate_range`
+- Examples: `validate_email`, `validate_length`, `validate_range`, `validate_json`
 
 **Transformers** (`lamb.utils.transformers`):
 - Convert values between types/representations
@@ -32,6 +32,7 @@ Validate and normalize input values.
 ```python
 from lamb.utils.validators import (
     validate_email,
+    validate_json,
     validate_length as validate_string,
     validate_range as validate_int,
     validate_range as validate_float,
@@ -76,6 +77,159 @@ username = dpath_value(
     transform_kwargs={"min_length": 3, "max_length": 50, "key": "username"},
 )
 ```
+
+### Error Details
+
+`validate_length` and `validate_not_empty` (a pure delegator — inherits the same details) report failures via dict-shaped `error_details` `{"key", "reason"}`:
+
+| `reason` | Failure | Message |
+|----------|---------|---------|
+| `empty_value` | `str`/`bytes` empty after trimming | `"Field ... have invalid length. Could not be empty"` |
+| `type_mismatch` | value has no length info (`len()` unsupported) | `"Invalid param type for ..., that not support length info"` |
+| `too_short` | length below `min_length` | `"Field ... have invalid length. Minimum = N"` |
+| `too_long` | length above `max_length` | `"Field ... have invalid length. Maximum = N"` |
+
+Messages are unchanged plain strings; `reason` is the machine-readable discriminator. `str` and `bytes` values are trimmed symmetrically — whitespace-only `b"   "` behaves exactly like `"   "` (→ `empty_value`, or `None` with `allow_none=True`).
+
+### JSON Validation
+
+`validate_json` parses JSON strings or bytes from request fields (e.g., `config_json`, `metadata`, `extra_data`) and optionally validates them against a JSON Schema.
+
+**Signature:**
+
+```python
+def validate_json(
+    value: str | bytes,
+    schema: dict | None = None,
+    key: str | None = None,
+    allow_none: bool = False,
+) -> dict | list | str | int | float | bool | None:
+```
+
+| Parameter | Type | Description |
+|-----------|------|-------------|
+| `value` | str or bytes | JSON string or bytes to parse — `json.loads` handles bytes natively (UTF-8/16/32 BOM sniffing); non-empty non-`str`/`bytes` values raise `InvalidParamTypeError`, empty values with `allow_none=False` raise `InvalidParamValueError` via `validate_length` |
+| `schema` | dict or None | Optional JSON Schema for validation |
+| `key` | str or None | Field name used in error messages |
+| `allow_none` | bool | If True, `None` and empty input (`""` / `b""`) return `None` |
+
+**Returns:** Parsed JSON value (`dict`, `list`, or primitive).
+
+**Raises:**
+- `InvalidParamValueError` — invalid JSON, failed schema validation, or invalid schema definition (`reason: "invalid_schema"`, `__cause__` = `jsonschema.SchemaError`); empty/None paths delegate to `validate_length` with dict-shaped `error_details`
+- `InvalidParamTypeError` — `value` is not `str`/`bytes`, or the `schema` argument is not a `Mapping`/`bool` (`reason: "schema_type_mismatch"`, no `__cause__`)
+
+**Basic parsing:**
+
+```python
+from lamb.utils.validators import validate_json
+
+data = validate_json(request_body["config_json"])
+# → {"name": "Alice", "age": 30}
+```
+
+**With schema validation:**
+
+```python
+schema = {
+    "type": "object",
+    "properties": {"name": {"type": "string"}, "age": {"type": "integer", "minimum": 0}},
+    "required": ["name"],
+}
+
+data = validate_json(request_body["config_json"], schema=schema)
+```
+
+**Optional fields:** pass `allow_none=True` to return `None` for `None` or empty input (`""` / `b""`).
+
+**With dpath_value** — use `functools.partial`, not lambdas (clearer intent, reusable, no call overhead):
+
+```python
+from functools import partial
+from lamb.utils import dpath_value
+from lamb.utils.validators import validate_json
+
+# Simple parsing
+data = dpath_value(request_body, "config_json", transform=validate_json)
+
+# With schema validation — reusable transformer for multiple fields
+json_transformer = partial(validate_json, schema=my_schema)
+data1 = dpath_value(request_body, "field1", transform=json_transformer)
+data2 = dpath_value(request_body, "field2", transform=json_transformer)
+```
+
+**Error handling** — four distinct variants:
+
+| Situation | Exception | Message | `error_details` |
+|-----------|-----------|---------|-----------------|
+| Malformed JSON string | `InvalidParamValueError` | `"Invalid JSON format"` | `{"key": ..., "reason": "invalid_json"}` |
+| Valid JSON, instance fails schema | `InvalidParamValueError` | `"Validation failed for field '...'"` | `{"key": ..., "reason": "schema_validation_failed"}` |
+| Invalid schema definition (dict violates meta-schema) | `InvalidParamValueError` | `"Invalid JSON schema for field '...'"` | `{"key": ..., "reason": "invalid_schema"}` |
+| Invalid schema argument type (not `Mapping`/`bool`) | `InvalidParamTypeError` | `"Invalid JSON schema for field '...'"` | `{"key": ..., "reason": "schema_type_mismatch"}` |
+
+The definition variant chains `__cause__` = `jsonschema.SchemaError` (internal debugging only); the argument-type variant raises without `__cause__` — nothing is caught on that path.
+
+```python
+from lamb.exc import InvalidParamTypeError, InvalidParamValueError
+
+try:
+    data = validate_json(request_body["config_json"], schema=schema)
+except InvalidParamValueError as e:
+    print(e)  # "Validation failed for field 'config_json'" — abstract, no sensitive data
+    print(e.error_details)  # {"key": "config_json", "reason": "schema_validation_failed"}
+    print(e.__cause__)  # jsonschema.ValidationError — internal debugging only, never exposed to clients
+# Invalid schema definition → also InvalidParamValueError (reason "invalid_schema");
+# invalid schema argument type → InvalidParamTypeError (reason "schema_type_mismatch") — see table above
+```
+
+**Security model:**
+- Public messages are abstract; full details (value snippets, schema, instance) logged at DEBUG only
+- `error_details` carry only safe metadata (`key`, `reason`) on every path — empty/None failure paths delegate to `validate_length`, which reports dict-shaped details too
+- Original exception preserved in `__cause__` for internal debugging, never exposed to clients
+- Input contract is `str | bytes`: non-empty `list`/`dict` raise `InvalidParamTypeError` (`reason: "type_mismatch"`); `int`/`None` raise `InvalidParamTypeError` ("not support length info"); empty `[]`/`{}` raise `InvalidParamValueError` ("Minimum = 1"), empty `""`/`b""` with `allow_none=False` raise `InvalidParamValueError` ("Could not be empty")
+- Internal whitespace is preserved — the original value reaches `json.loads` unchanged
+
+### JSON Schema Examples
+
+**Simple object:**
+
+```python
+schema = {
+    "type": "object",
+    "properties": {
+        "name": {"type": "string"},
+        "age": {"type": "integer", "minimum": 0, "maximum": 150},
+        "email": {"type": "string", "format": "email"},
+    },
+    "required": ["name", "email"],
+    "additionalProperties": False,
+}
+
+data = validate_json(json_string, schema=schema)
+```
+
+**Array:**
+
+```python
+schema = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "properties": {"id": {"type": "integer"}, "name": {"type": "string"}},
+        "required": ["id", "name"],
+    },
+    "minItems": 1,
+    "maxItems": 100,
+}
+
+data = validate_json(json_string, schema=schema)
+```
+
+Other keywords compose the same way — e.g. enum constraints inline: `"status": {"type": "string", "enum": ["pending", "active", "completed"]}`.
+
+Nested objects, patterns, and the full set of schema keywords are documented in the [jsonschema library docs](https://python-jsonschema.readthedocs.io/).
+
+> **See also:** [dpath](dpath.md) — composing `validate_json` into extraction pipelines via `transform`
 
 ---
 
