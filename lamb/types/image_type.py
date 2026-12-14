@@ -83,9 +83,12 @@ class ImageSlice(ResponseEncodableMixin):
         if "ImageUploadServiceAmazonS3" in settings.LAMB_IMAGE_UPLOAD_ENGINE:
             bucket_url = getattr(settings, "LAMB_AWS_BUCKET_URL", None)
             if bucket_url:
+                # TODO: S3Engine() constructed without required config — raises
+                #  TypeError at runtime (pre-existing; see tests/TODO.md
+                #  Known Failures #3). Needs proper bucket config injection.
                 s3_uploader = S3Engine()
                 _, _, path = s3_uploader.aws_s3_parse_url(self.url)
-                with contextlib.suppress(BotoCoreError):
+                with contextlib.suppress(BotoCoreError, exc.ExternalServiceError):
                     self.url = s3_uploader.generate_presigned_url(path, 300)
         return asdict(self)
 

@@ -15,7 +15,7 @@ This project uses a two-level rule system:
 | Level | Location | Scope | Purpose | Example |
 |-------|----------|-------|---------|---------|
 | **Global Rules** | `AGENTS.md` | All agents | Universal policies (Git, file safety, dependencies, coordination) | `🔴 LMB-01M001` (Git), `🔴 LMB-02M001` (File Safety) |
-| **Domain Rules** | `.opencode/agents/{role}.md` | Specific role | Role-specific practices (proposal templates, testing patterns, documentation standards) | `🔴 ARCH-001` (architect), `🔴 DEV-001` (developer) |
+| **Domain Rules** | `.opencode/agents/{role}.md` | Specific role | Role-specific practices (proposal templates, testing patterns, documentation standards) | `🔴 ARCH-001` (architect), `🟢 DEV-001` (developer) |
 
 ---
 
@@ -123,12 +123,13 @@ This project uses a two-level rule system:
 |------------|------|-------|---------------------------------------------------------------------------------------------|
 | **MUST**   | `M`  | 🔴   | Strict requirements. If the rule applies, stop and ask for confirmation before proceeding.  |
 | **SHOULD** | `S`  | 🟢   | Best practices. Follow by default; if deviating, document the reason in the commit message. |
+| **MAY**    | `—`  | ⚪   | Optional. Domain rules only; global rule IDs use `M`/`S` severity codes per Structure above. |
 
 ### Status
 
 | Status     | Color | Meaning                                               |
 |------------|-------|-------------------------------------------------------|
-| ACTIVE     | 🔴/🟢 | Rule is active and enforced (color by severity)       |
+| ACTIVE     | 🔴/🟢/⚪ | Rule is active and enforced (color by severity)     |
 | DEPRECATED | ⚫    | Rule is retired (number reserved, not reused)         |
 
 ### Deprecated Rules
@@ -141,12 +142,12 @@ Deprecated rules are moved to `AGENTS_RULES_DEPRECATED.md` to keep active rules 
 |------|---------------------------------|
 | `01` | Git & VCS                       |
 | `02` | File Safety                     |
-| `03` | Environment & Dependencies      |
+| `03` | Dependencies                    |
 | `04` | Role Coordination and Collaboration |
 | `05` | Temporary Files & Scratch Space |
 | `06` | MCP & Integrations              |
 | `11` | Local Context & Reference Projects |
-| `99` | Policy Enforcement (meta-rules) |
+| `99` | Policy Enforcement              |
 
 ### Domain Rule Format
 

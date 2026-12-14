@@ -7,18 +7,17 @@ permissions:
     effect: ask
 
   - action: edit
-    resource: "architecture/**"
+    resource: "architecture/*.md"
     effect: allow
   - action: edit
-    resource: "tmp_docs/architect/**"
+    resource: "tmp_docs/architect/*.md"
+    effect: allow
+  - action: subagent
+    resource: "*"
     effect: allow
 
   - action: shell
     resource: "uv run pytest --collect-only *"
-    effect: allow
-
-  - action: subagent
-    resource: "*"
     effect: allow
 ---
 

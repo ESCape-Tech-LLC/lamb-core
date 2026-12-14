@@ -39,6 +39,7 @@ permissions:
   - action: shell
     resource: "cargo test *"
     effect: allow
+    
   - action: shell
     resource: "docker compose -f docker-compose.test.yml *"
     effect: allow
@@ -135,6 +136,7 @@ Follow `AGENTS.md` strictly.
 ## D. Role-Specific Practices
 
 ### D.1. Implementation & Verification
+
 Final checks before completion:
 - `uv run pytest -q --tb=short`, `uv run ruff check .`, `uv run ruff format --check .`
 - If Rust changed: `uv run maturin develop` + `cargo test` (`DEV-001`)

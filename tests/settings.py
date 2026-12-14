@@ -1,3 +1,10 @@
+"""Django settings for the lamb-core test harness.
+
+Classic project layout: settings (this file) + root urlconf (``tests/urls.py``)
+at the harness root, the ``tests.api`` package as the application
+(``apps.py``/``urls.py``/``views.py``/``models.py``).
+"""
+
 import os
 
 from lamb.log.formatters import RequestJsonFormatter
@@ -9,6 +16,15 @@ SECRET_KEY = "fake-key-for-testing"
 DEBUG = True
 ALLOWED_HOSTS = ["testserver"]
 
+# Upload-size threshold for the S3 e2e upload tests (tests/integration/api):
+# Django's MemoryFileUploadHandler.handle_raw_input compares the WHOLE request
+# body (multipart overhead included) against this value, not the file size.
+# 512 bytes sits between the ~250-byte body of a 12-byte payload (stays in
+# memory → InMemoryUploadedFile) and the ~2300-byte body of a 2 KiB payload
+# (spills to disk → TemporaryUploadedFile) — deterministic for both
+# `_prepare_body` ladder branches.
+FILE_UPLOAD_MAX_MEMORY_SIZE = 512
+
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 INSTALLED_APPS = [
@@ -17,6 +33,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "lamb.LambAppConfig",
+    "tests.api",
 ]
 
 MIDDLEWARE = [
@@ -31,10 +48,10 @@ MIDDLEWARE = [
     "lamb.middleware.rest.LambRestApiJsonMiddleware",
 ]
 
-ROOT_URLCONF = "tests.api.urls"
+ROOT_URLCONF = "tests.urls"
 
 LAMB_RESPONSE_APPLY_TO_APPS = [
-    "tests",
+    "api",
 ]
 
 TEMPLATES = [
@@ -124,7 +141,7 @@ LAMB_VALKEY_CONFIG = {
     ),
     # Cluster mode (3 nodes) - CLUSTER_101 is the internal name
     "cluster": RedisConfig(
-        host="localhost",
+        host=os.environ.get("TEST_VALKEY_HOST", "localhost"),
         port=int(os.environ.get("TEST_VALKEY_CLUSTER_PORT", "36390")),
         password=os.environ.get("TEST_VALKEY_PASSWORD", "testpass123"),
         mode=Mode.CLUSTER_101,

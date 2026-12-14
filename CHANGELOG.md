@@ -4,72 +4,43 @@
 
 **Breaking Changes:**
 
-- break: `pyproject` - Python 3.14+ only (`requires-python` >=3.13 → >=3.14); 3.13 classifier dropped
+- break: `lamb.service.aws.s3engine` - unified closed exception surface across all methods of both engines, incl. `generate_presigned_url`: builtins (`FileNotFoundError`, `OSError`, `LookupError`) and all botocore errors no longer leak — only lamb `exc` types (404 / 500 / 502) escape (`ApiError` passes through unchanged). **Migration:** catch lamb `exc` types instead of builtin/botocore — full mapping in `docs/services/s3.md`
+- break: `lamb.service.aws.s3engine` - `bulk_put_objects` (sync/async) no longer swallows upload failures: on error it rolls back already-uploaded objects (best-effort, errors logged only) and re-raises the first failure — lamb `ApiError` unchanged, anything else as `ExternalServiceError` (502, fixed message, no `error_details`). Details: `docs/services/s3.md` (Error Handling)
+- break: `lamb.service.aws.s3engine` - bulk items with `mime_type=None` are now sent with `ContentType=""` (previously the header was absent)
+- break: `pyproject` - Python 3.14+ only (`requires-python` >=3.13 → >=3.14)
 
 **Features:**
 
-- feat: `lamb.utils.validators` - add `validate_json()` for JSON string/bytes parsing with optional JSON Schema validation (AP-008); accepts `str | bytes` (`json.loads` handles bytes natively — UTF-8/16/32 BOM sniffing); invalid schemas split by fault kind — `InvalidParamValueError` (definition, `invalid_schema`) / `InvalidParamTypeError` (argument type, `schema_type_mismatch`); integrates with `dpath_value` via `transform` and `functools.partial`
-- feat: `lamb.utils.validators` - `validate_length`/`validate_not_empty` `error_details` normalized from bare key to `{"key", "reason"}` dict (reasons: `empty_value`, `type_mismatch`, `too_short`, `too_long`); messages unchanged; `bytes` trimmed symmetric with `str` (MINOR behavioral change on released validators, AP-008 Amendments 4-5)
+- feat: `lamb.service.aws.s3engine` - `put_object` (sync + async) validates the upload body and raises typed lamb `exc` errors (400 unsupported type / 404 missing file / 500 read failure / 502 S3 failure) instead of deep boto3/OSError errors; body-preparation `ApiError`s pass through unchanged — details: `docs/services/s3.md` (Error Handling)
+- feat: `lamb.utils.validators` - add `validate_json()` - JSON string/bytes parsing with optional JSON Schema validation; invalid schema definition → `InvalidParamValueError`, invalid `schema` argument type → `InvalidParamTypeError`; composes with `dpath_value` via `transform` — details: `docs/utilities/validators_transformers.md`
+- feat: `lamb.utils.validators` - `validate_length`/`validate_not_empty` `error_details` normalized from bare key to `{"key", "reason"}` dict (reasons: `empty_value`, `type_mismatch`, `too_short`, `too_long`); messages unchanged; `bytes` trimmed symmetric with `str`
 
 **AI:**
 
-- ai: `architecture` - finalize AP-008: status Implemented (Amendments 1-6, boolean-schema allowlist pinned); agent working conventions (docstring style, raise-chain tracking) merged into `architecture/overview.md` §11; AP-009 withdrawn; exact line references pruned from AP-008
-- ai: `agents` - 6 roles introduced (`architect`, `developer`, `test-engineer`, `breaking-guard`, `technical-writer`, `agents-maintainer`) with permissions and modes of operation
-- ai: `agents rules` - migrated to two-level rule system (global `LMB-*` + domain `{ROLE}-*`, OpenCode v2 format); general rules revised, status model and collaboration workflow defined
-- ai: `agents rules` - local references introduced for reference projects (`LMB-11`; `.local-references.md` gitignored)
-- ai: `agents` - permission rules reordered for correct last-match-wins semantics
-- ai: `agents` - docker compose test and `./scripts/*` shell permissions granted to developer/test-engineer
-- ai: `commands` - `lamb-agents-audit` revised; `lamb-tmp-cleanup` command added
-- ai: `changelog skill` - add with intelligent three-source merge (git commits + diffs + existing content)
-- ai: `docker-orchestrate skill` - promoted from draft to ACTIVE after end-to-end debugging; Kafka bootstrap check fixed
-- ai: `opencode` - remove opencode.json (not respected in Air)
+- ai: `agents` - introduced 6 agent roles (`architect`, `developer`, `test-engineer`, `breaking-guard`, `technical-writer`, `agents-maintainer`) with permissions and modes; migrated to a two-level rule system (global `LMB-*` + domain `{ROLE}-*`) with status model and collaboration workflow
+- ai: `architecture` - agent working conventions (Google-style docstrings, exception raise-chain tracking) consolidated into `architecture/overview.md` Appendix A (A.1–A.5)
 
 **Refactoring:**
 
-- ref: `architecture` - proposals structure and rules updated and revised; AP-001 (dpath value enhancement), AP-002 (lamb.utils split), AP-006/007; JSON validator split into separate proposal; registry updated
-- ref: `contributing` - guideline updated
-- ref: `changelog` - update changelog
+- refactor: `lamb.service.aws.s3engine` - unified upload-body normalization in `put_object` (sync + async): path-like bodies buffered into bytes (full-memory limitation — see docs), borrowed file-like streams pass through and are never closed; type matrix + limitation: `docs/services/s3.md` (Upload Body Types)
+- refactor: `lamb.service.aws.s3engine` - async `bulk_put_objects` uploads concurrently instead of sequentially
 
 **Dependencies:**
 
-- dep: `pyproject` - bump dependency versions (`uv-upsync`): django-ipware 8→9.0.1, pytest-asyncio 0.21→1.5.0, jsonschema floor 4.0→4.26.0, lxml 6.1.3→6.2.1, psycopg 3.3.9→3.3.10; verified: 1118 unit + 147 integration tests green
-- dep: `pyproject` - `aioredis` removed from runtime dependencies (unused; code uses `redis.asyncio`)
-- dep: `pyproject` - `jsonschema` added to runtime dependencies (JSON Schema validation for `validate_json`)
-- dep: `pyproject` - dependency cleanup: `ipykernel` removed (zero imports, pulled 12 transitive jupyter-stack packages from a playground notebook); `aiofile` removed (typo — code imports `aiofiles`); `aiohttp` removed from runtime dependencies (no framework imports; still available transitively via `aioboto3` → `aiobotocore`)
-- dep: `pyproject` - `aiofiles` added as explicit runtime dependency (direct import in `lamb.service.aws`; previously only transitive via `aiobotocore`)
-- dep: `pyproject` - `psycopg[c]>=3.3.9` promoted from dev group to runtime dependencies (sync/async `psycopg` v3 driver support in `lamb.db.config` is a runtime capability)
-- dep: `pyproject` - duplicate `asyncpg` removed from dev group (retained in runtime dependencies with `>=0.32.0`)
+- build: `pyproject` - `aiofiles` added as an explicit runtime dependency (direct import in `lamb.service.aws`; previously only transitive)
+- build: `pyproject` - `jsonschema` added to runtime dependencies (JSON Schema validation for `validate_json`)
+- build: `pyproject` - `psycopg[c]` promoted from dev group to runtime dependencies
+- build: `pyproject` - dependency cleanup: removed `ipykernel` (unused), `aiofile` (typo), `aiohttp` (still available transitively) and `aioredis` (unused) from runtime dependencies
 
 **Bug Fixes:**
 
-- fix: `scripts/wait-for-healthy` - fix `set -e` pitfalls (bare `shift`, `state` shadowing); add undeterminable-health error branch
-- fix: `scripts/start-test-env` - Kafka topic creation via `kafka-1:9092`; fail loudly instead of silent skip
-
-**Tests:**
-
-- tests: `validators` - split into per-validator modules under `tests/unit/utils/validators/` (dpath/ convention); `validate_json` contract suite incl. invalid-schema and boolean-schema allowlist pins (+14 tests)
-- tests: `infrastructure` - add Docker Compose harness with health checks for integration testing
-- tests: `coverage` - add initial tests for transformers, core utils, dpath; improve unit/integration/performance coverage
-- tests: `settings` - fix settings and infra configurations; exclude legacy temporal tests
-- tests: `dependencies` - dev group extended: `coverage`, `pytest-asyncio`, `pytest-cov`, `faststream` for test reporting
-- tests: `config` - pytest strict markers/config addopts, markers registry, coverage run/report config in pyproject
-- tests: `conftest` - remove dead `mock_aiohttp_session` fixture (unused; referenced `aiohttp` removed from runtime dependencies)
+- fix: `lamb.service.aws.s3engine` - Django `UploadedFile` uploads could be empty or truncated (upload cursor left at EOF)
 
 **Documentation:**
 
+- docs: `services/s3` - document the refactored engine: corrected examples, upload body type matrix, error surface for the unified lamb `exc` surface (404/500/502), memory-bound limitation
 - docs: `README.md` - completely rewritten with updated sections (Database, Celery, Kafka, ASGI runners)
-- docs: `technical` - deeply revised and actualized; add writer guideline
-- docs: `dpath` - `lamb/utils/dpath.py` docstrings expanded (Args/Returns/Raises/Examples for all engines)
-- docs: `logo` - add project logo (`logo.svg`)
-- docs: `WRITER-GUIDE` - link two-level rule system (`DOC-001`–`DOC-204`); quality score updated
-- docs: `LICENSE` - add MIT license file
-- docs: `CHANGELOG` - restore historical entries in `CHANGELOG_OLD.md`
-- docs: `validators` - document `validate_json` (API reference, usage patterns, JSON Schema examples, error handling, security model); add `validate_length`/`validate_not_empty` error-details reference (dict-shaped `{"key", "reason"}` with reason codes); note complete docstrings for all validators (AP-008 Amendments 4-6)
-
-**Chores:**
-
-- chore: `pyproject` - reformat with `pyproject-fmt`; drop `PyPy` classifier (CPython-only: C-extension deps, no PyPy 3.14)
-- chore: update `ruff` to v0.17.6 and add PyPI classifiers
+- docs: `validators` - document `validate_json` (API reference, usage patterns, JSON Schema examples, error handling, security model); add `validate_length`/`validate_not_empty` error-details reference (reason codes)
 
 ---
 

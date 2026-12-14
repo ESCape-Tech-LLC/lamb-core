@@ -1,16 +1,18 @@
-"""Root urlconf for tests (referenced by `ROOT_URLCONF` in test settings).
+"""URL routes for the ``tests.api`` test application.
 
-Structure ported from .tests_legacy/api/urls.py + .tests_legacy/middleware/urls.py.
+``app_name = "api"`` matches ``LAMB_RESPONSE_APPLY_TO_APPS`` in the test
+settings, so ``LambRestApiJsonMiddleware`` processes responses and
+exceptions for these routes.
 """
 
-from django.urls import include, path
+from django.urls import path
+
+from . import views
+
+app_name = "api"
 
 urlpatterns = [
-    path("", include("tests.api.routes")),
+    path("invalid_param/", views.InvalidParam, name="invalid_param"),
+    path("unknown/", views.unknown, name="unknown"),
+    path("upload/", views.Upload, name="upload"),
 ]
-
-handler404 = "lamb.utils.default_views.page_not_found"
-
-handler400 = "lamb.utils.default_views.bad_request"
-
-handler500 = "lamb.utils.default_views.server_error"
