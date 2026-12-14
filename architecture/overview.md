@@ -281,6 +281,24 @@ Consistent patterns for service integration:
 
 These conventions are candidates for promotion into the formal rule system (`AGENTS.md` global rules and/or `.opencode/agents/{breaking-guard,technical-writer}.md` role rules). Until then, this section is the authoritative philosophy home.
 
+### 11.4 Python 3.14 Syntax: `except` Without Parentheses (PEP 758)
+
+**Fact:** this project targets **Python 3.14** (`requires-python = ">=3.14"`,
+venv CPython 3.14.x, ruff `target-version = "py314"`). Per
+[PEP 758](https://peps.python.org/pep-0758/) (status: **Final**, Python 3.14),
+`except` / `except*` clauses may list multiple exception types **without
+parentheses** when no `as` clause is used:
+
+```python
+# Valid in this repo (Python 3.14):
+except AttributeError, KeyError:
+    ...
+
+# Parentheses remain REQUIRED when binding the exception:
+except (AttributeError, KeyError) as e:
+    ...
+```
+
 ## 12. Conclusion
 
 Lamb's architecture balances the power of Django with modern async capabilities while maintaining clean separation of concerns. Its modular design enables agents to work on isolated components while preserving system integrity through well-defined interfaces and contracts.
