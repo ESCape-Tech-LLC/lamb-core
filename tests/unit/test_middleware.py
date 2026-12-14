@@ -381,7 +381,7 @@ class TestLambRestApiJsonMiddleware:
 
     # utils
     @staticmethod
-    def _make_error_request(method: str = "GET", app_name: str = "tests"):
+    def _make_error_request(method: str = "GET", app_name: str = "api"):
         """Build a request matching LAMB_RESPONSE_APPLY_TO_APPS from test settings"""
         request = Mock()
         request.method = method

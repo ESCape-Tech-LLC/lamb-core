@@ -105,7 +105,7 @@ class MediaView(RestView):
 
         file_obj = request.FILES["file"]
         file_path = f"uploads/{uuid.uuid4()}.jpg"
-        await s3_engine.upload_fileobj(bucket="media", key=file_path, body=file_obj)
+        await s3_engine.put_object(path=file_path, body=file_obj, file_type=file_obj.content_type)
 
         return {"file_path": file_path}
 

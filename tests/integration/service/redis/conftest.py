@@ -5,22 +5,23 @@ Provides fixtures for Redis standalone, Sentinel, and Cluster modes.
 """
 
 import pytest
+import redis
 
 
 @pytest.fixture(scope="function")
 def redis_config(redis_config_dict):
     """RedisConfig fixture for standalone Redis tests.
-    
+
     Creates a RedisConfig with GENERIC mode for single-node Redis.
-    
+
     Usage::
-    
+
         def test_redis_standalone(redis_config):
             client = redis_config.redis()
             client.set("key", "value")
     """
     from lamb.service.redis.config import Mode, RedisConfig
-    
+
     return RedisConfig(
         host=redis_config_dict["host"],
         port=redis_config_dict["port"],
@@ -33,17 +34,17 @@ def redis_config(redis_config_dict):
 @pytest.fixture(scope="function")
 def redis_client(redis_config):
     """Sync Redis client fixture.
-    
+
     Automatically flushes database before and after test.
-    
+
     Usage::
-    
+
         def test_redis_ops(redis_client):
             redis_client.set("key", "value")
             assert redis_client.get("key") == b"value"
     """
     import redis
-    
+
     client = redis_config.redis()
     client.flushdb()
     yield client
@@ -54,11 +55,11 @@ def redis_client(redis_config):
 @pytest.fixture(scope="function")
 async def async_redis_client(redis_config):
     """Async Redis client fixture.
-    
+
     Automatically flushes database before and after test.
-    
+
     Usage::
-    
+
         @pytest.mark.asyncio
         async def test_redis_ops(async_redis_client):
             await async_redis_client.set("key", "value")
@@ -75,16 +76,16 @@ async def async_redis_client(redis_config):
 @pytest.fixture(scope="function")
 def redis_sentinel_client(redis_sentinel_config_dict):
     """Redis Sentinel client fixture.
-    
+
     Creates a Sentinel connection and returns master client.
-    
+
     Usage::
-    
+
         def test_sentinel_ops(redis_sentinel_client):
             redis_sentinel_client.set("key", "value")
     """
     import redis
-    
+
     try:
         sentinel = redis.Sentinel(
             [(redis_sentinel_config_dict["host"], redis_sentinel_config_dict["port"])],
@@ -104,11 +105,11 @@ def redis_sentinel_client(redis_sentinel_config_dict):
 @pytest.fixture(scope="function")
 def redis_cluster_client(redis_cluster_config_dict):
     """Redis Cluster client fixture.
-    
+
     Creates a Cluster connection.
-    
+
     Usage::
-    
+
         def test_cluster_ops(redis_cluster_client):
             redis_cluster_client.set("key", "value")
     """
@@ -116,7 +117,7 @@ def redis_cluster_client(redis_cluster_config_dict):
         from redis.cluster import RedisCluster
     except ImportError:
         pytest.skip("Redis Cluster not available (redis-py cluster support)")
-    
+
     try:
         cluster = RedisCluster(
             host=redis_cluster_config_dict["host"],
