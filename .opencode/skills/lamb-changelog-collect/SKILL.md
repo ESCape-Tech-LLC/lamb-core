@@ -35,7 +35,7 @@ Entry types for `[Unreleased]` records — semantic source of truth, aligned wit
 |------|---------|----------|
 | `break` | Breaking changes — behavior or public-surface changes (in commits expressed via `!` / `BREAKING CHANGE`; kept as a changelog type for readability) | Breaking Changes |
 | `deprecate` | Deprecation announcements (analog of the Deprecated section in Keep a Changelog) | Deprecations |
-| `ai` | AI-agent configuration and related conventions: `.opencode/**` (agents, rules, skills, commands), architecture proposals, agent conventions (e.g., `architecture/overview.md` §11) | AI |
+| `ai` | AI-agent configuration and related conventions: `.opencode/**` (agents, rules, skills, commands), architecture proposals, agent conventions (e.g., `architecture/overview.md` Appendix A) | AI |
 
 **Decision rules for ambiguous cases:**
 - Code change → `refactor`; behavior / public-surface change → `break` (regardless of the kind of work)

@@ -74,7 +74,7 @@ Follow `AGENTS.md` strictly.
 - `🔴 TEST-002`: MUST use `pytest-asyncio` with `asyncio_mode = "auto"`, class-scoped fixtures
 - `🔴 TEST-003`: MUST use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) for integration tests; use isolated harnesses for pure core/characterization tests
 - `🔴 TEST-004`: MUST use async-first test selection — use plain `def test_*` for pure sync/CPU helpers; use `async def test_*` for coroutines, ASGI lifecycles, `contextvars`, and I/O tests
-- `🔴 TEST-005`: MUST edit only `tests/**`, `scripts/**`, and `docker-compose.test.yml`; never create `/tmp` or scratch test files
+- `🔴 TEST-005`: MUST edit only `tests/**`, `scripts/**`, `docker-compose.test.yml`, and `tmp_docs/test-engineer/**`; never create `/tmp` or scratch test files
 - `🔴 TEST-006`: MUST read `lamb/` (`file:line`) before changing failing tests. Rewrite/delete flawed or hallucinated tests; keep tests failing and report `file:line` if `lamb/` has a genuine bug — discovered bugs recorded in `tests/TODO.md`
 
 **A.2. Test Infrastructure Rules:**

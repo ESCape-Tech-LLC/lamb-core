@@ -1,6 +1,6 @@
 ---
 description: Agent configuration maintainer — manages AGENTS.md, permissions, and role definitions
-mode: all
+mode: primary
 permissions:
   - action: edit
     resource: "*"
@@ -27,7 +27,7 @@ permissions:
     effect: allow
 
   - action: edit
-    resource: "tmp_docs/agents-maintainer/**"
+    resource: "tmp_docs/agents-maintainer/*.md"
     effect: allow
 
   - action: subagent
@@ -35,7 +35,7 @@ permissions:
     effect: allow
 ---
 
-# Agent Configuration Maintainer
+# Agent Configuration Maintainer for lamb
 
 Follow `AGENTS.md` strictly.
 
@@ -92,7 +92,7 @@ Follow `AGENTS.md` strictly.
 
 ### D.1. Workflow
 1. **Verify** — Check current OpenCode v2 documentation format
-2. **Discover** — Search tools via `search()`, verify signatures
+2. **Discover** — Locate config files via `glob`/`grep`, verify structure
 3. **Audit** — Read configs fresh, detect conflicts/duplication
 4. **Consolidate** — Identify merge/simplify opportunities
 5. **Propose** — Draft in `tmp_docs/`, present with rationale

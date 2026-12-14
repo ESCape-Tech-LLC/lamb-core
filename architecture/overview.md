@@ -246,20 +246,20 @@ Consistent patterns for service integration:
 - Graceful degradation strategies
 - Self-healing and auto-recovery mechanisms
 
-## 11. Agent Working Conventions
+## Appendix A. Agent Working Conventions
 
-> Operational conventions for agents working on the framework. Complements the architectural map above and the rule system in `AGENTS.md`. This is the authoritative home for docstring style and exception-chain-tracking practices.
+> Operational conventions for agents working on the framework. Complements the architectural map above and the rule system in `AGENTS.md` / `.opencode/agents/{role}.md`. This section is the authoritative home for docstring style and exception-chain-tracking practices.
 
-### 11.1 Docstring Style
+### A.1 Docstring Style
 
 **Standard:** Google-style docstrings — a one-line summary, then `Args:` / `Returns:` / `Raises:` sections. Canonical reference: `validate_json` and its sibling validators in `lamb/utils/validators.py` (established by AP-008 Amendment 6).
 
 - Every public function/method MUST carry a docstring in this format.
-- `Raises:` MUST enumerate each exception type that can escape the function, with `reason` codes and/or `__cause__` notes where applicable (see §11.2).
+- `Raises:` MUST enumerate each exception type that can escape the function, with `reason` codes and/or `__cause__` notes where applicable (see §A.2).
 
 **Ask-if-missing rule:** when an agent encounters code whose docstring is **missing** or **not in the standard format**, it MUST NOT silently skip it and MUST NOT silently rewrite it — it MUST ask the stakeholder/parent: *"should I add / normalise this docstring?"*. This keeps scope under human control and prevents drift.
 
-### 11.2 Exception (Raise) Chain Tracking
+### A.2 Exception (Raise) Chain Tracking
 
 **Depth tracking:** `Raises:` documentation MUST capture the **full depth** of the exception chain — direct, delegated, wrapped, and re-raised exceptions — traced across delegation/wrapping boundaries, not just the immediate `raise` statements.
 
@@ -277,17 +277,13 @@ Consistent patterns for service integration:
 - @technical-writer propagates the confirmed change into `docs/**` + CHANGELOG.
 - The parent orchestrator MUST consult both whenever a change touches the exception surface.
 
-### 11.3 Codification note
+### A.3 Codification note
 
-These conventions are candidates for promotion into the formal rule system (`AGENTS.md` global rules and/or `.opencode/agents/{breaking-guard,technical-writer}.md` role rules). Until then, this section is the authoritative philosophy home.
+These conventions are candidates for promotion into the formal rule system (`AGENTS.md` global rules and/or `.opencode/agents/{role}.md` role rules). Until then, this section is the authoritative philosophy home.
 
-### 11.4 Python 3.14 Syntax: `except` Without Parentheses (PEP 758)
+### A.4 Python 3.14 Syntax: `except` Without Parentheses (PEP 758)
 
-**Fact:** this project targets **Python 3.14** (`requires-python = ">=3.14"`,
-venv CPython 3.14.x, ruff `target-version = "py314"`). Per
-[PEP 758](https://peps.python.org/pep-0758/) (status: **Final**, Python 3.14),
-`except` / `except*` clauses may list multiple exception types **without
-parentheses** when no `as` clause is used:
+**Fact:** this project targets **Python 3.14** (`requires-python = ">=3.14"`; ruff `target-version = "py314"`). Per [PEP 758](https://peps.python.org/pep-0758/) (status: **Final**, Python 3.14), `except` / `except*` clauses may list multiple exception types **without parentheses** when no `as` clause is used:
 
 ```python
 # Valid in this repo (Python 3.14):
@@ -299,7 +295,15 @@ except (AttributeError, KeyError) as e:
     ...
 ```
 
-## 12. Conclusion
+### A.5 Lint: Config Provenance (ruff via `pyproject.toml`)
+
+**Rule:** lint verdicts MUST be produced by the project configuration — `uv run ruff check <paths>` from the repo root, where ruff auto-discovers `pyproject.toml` and applies the project ruleset from the `[tool.ruff]` block (defaults E4/E7/E9/F plus the project's `lint.extend-select`, `lint.ignore`, and `exclude` decisions).
+
+**Unknown-config invocations are not verdicts:** an agent MUST NOT declare "lint clean" — or report findings — based on an invocation whose config provenance is unverified. IDE plugin defaults, ad-hoc `--select` sets, and global user configs are not the project standard. The same provenance applies to formatting: `uv run ruff format` resolves its settings from the same `[tool.ruff]` block.
+
+**Triage of out-of-config findings:** when a broader invocation flags code the project ruleset does not select — or codes/paths the project explicitly ignores (`lint.ignore`) or excludes (`exclude`) — the agent MUST triage rather than dismiss or blindly obey: fix only when the fix is zero-risk, semantically faithful, AND does not contradict an explicit project decision; otherwise record it as an observation. Changing the ruleset (`lint.extend-select` / `lint.ignore` / `exclude`) is a configuration change requiring explicit user confirmation per the project's config/dependency rules.
+
+## 11. Conclusion
 
 Lamb's architecture balances the power of Django with modern async capabilities while maintaining clean separation of concerns. Its modular design enables agents to work on isolated components while preserving system integrity through well-defined interfaces and contracts.
 

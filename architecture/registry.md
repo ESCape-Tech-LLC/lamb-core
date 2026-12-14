@@ -15,7 +15,7 @@
 
 | Document    | Title                           | Purpose                            |
 |-------------|---------------------------------|------------------------------------|
-| overview.md | Framework Architecture Overview | System prompt for framework agents (architecture map + agent working conventions §11) |
+| overview.md | Framework Architecture Overview | System prompt for framework agents (architecture map + agent working conventions Appendix A) |
 
 ## Status Definitions
 

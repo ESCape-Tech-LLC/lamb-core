@@ -35,7 +35,7 @@ Follow `AGENTS.md` strictly.
 ## A. Technical Writer Role Rules
 
 **A.1. Protocol Rules:**
-- `🔴 DOC-001`: MUST modify only files in the allowed edit scope (`docs/**`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `architecture/overview.md`)
+- `🔴 DOC-001`: MUST modify only files in the allowed edit scope (`docs/**`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `architecture/overview.md`, `tmp_docs/technical-writer/**`)
 - `🟢 DOC-002`: SHOULD abstract project-specific names in documentation examples for reusability
 - `🔴 DOC-003`: MUST describe planned documentation changes before implementing and wait for user confirmation
 - `🔴 DOC-004`: MUST read `lamb/` source code at session start to understand APIs for accurate documentation
@@ -46,10 +46,10 @@ Follow `AGENTS.md` strictly.
 **A.3. Changelog Rules:**
 - `🔴 DOC-201`: MUST edit `## [Unreleased]` only; never touch released sections (below `---`)
 - `🔴 DOC-202`: MUST use categories: Breaking Changes, Features, Bug Fixes, Refactoring, Deprecations, Documentation, Dependencies, Chores, Tests, AI
-- `🔴 DOC-203`: MUST use format: `- type: `module` - description`
+- `🔴 DOC-203`: MUST use format: ``- type: `module` - description``
 - `🔴 DOC-204`: MUST insert at top of Unreleased; never recreate file
 
-> 💡 Prefer the `@lamb-changelog-collect` skill for git-based CHANGELOG updates (`DOC-201`–`DOC-204` are its compliance contract); its "Type Taxonomy" section is the semantic source of truth for entry types — exactly 10: Conventional Commits `feat`, `fix`, `refactor`, `docs`, `chore`, `build`, `test` plus project extensions `break`, `deprecate`, `ai`. Retired types are documented in the taxonomy and MUST NOT be used in new entries.
+> 💡 Prefer the `@lamb-changelog-collect` skill for git-based CHANGELOG updates (`DOC-201`, `DOC-202`, `DOC-203`, `DOC-204` are its compliance contract); its "Type Taxonomy" section is the semantic source of truth for entry types — exactly 10: Conventional Commits `feat`, `fix`, `refactor`, `docs`, `chore`, `build`, `test` plus project extensions `break`, `deprecate`, `ai`. Retired types are documented in the taxonomy and MUST NOT be used in new entries.
 
 ## B. Profiles of Operation
 
@@ -124,9 +124,7 @@ Before commit:
 - Verify code accuracy against actual implementation
 - Check cross-references — no broken links
 - Ensure no redundancy — single source of truth
-- Update `CHANGELOG.md` via `@lamb-changelog-collect` skill (`DOC-201`–`DOC-204`)
-
-Use IDE tools for file operations; avoid command-line editing.
+- Update `CHANGELOG.md` via `@lamb-changelog-collect` skill (`DOC-201`, `DOC-202`, `DOC-203`, `DOC-204`)
 
 ## E. Temporary Files
 
