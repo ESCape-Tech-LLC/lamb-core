@@ -12,7 +12,7 @@ import django
 import pytest
 import redis
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.test_settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.settings")
 django.setup()
 
 from lamb.db.context import lamb_db_context
@@ -51,7 +51,7 @@ def db_context(db_config_dict):
     """
     import os
 
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.test_settings")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.settings")
 
     import django
 
@@ -75,7 +75,7 @@ async def async_db_context(db_config_dict):
     """
     import os
 
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.test_settings")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.settings")
 
     import django
 

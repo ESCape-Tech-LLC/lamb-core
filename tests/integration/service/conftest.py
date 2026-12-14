@@ -4,6 +4,7 @@ Integration service fixtures for lamb-core.
 Provides base fixtures for Redis, PostgreSQL, Kafka, and S3/MinIO services.
 """
 
+import os
 
 import pytest
 
@@ -15,7 +16,7 @@ import pytest
 @pytest.fixture(scope="session")
 def redis_config_dict():
     """Redis configuration dict for integration tests.
-    
+
     Returns connection parameters for Valkey bundle on port 36379.
     """
     return {
@@ -29,7 +30,7 @@ def redis_config_dict():
 @pytest.fixture(scope="session")
 def redis_sentinel_config_dict():
     """Redis Sentinel configuration dict for integration tests.
-    
+
     Returns connection parameters for Valkey Sentinel on port 36382.
     """
     return {
@@ -43,7 +44,7 @@ def redis_sentinel_config_dict():
 @pytest.fixture(scope="session")
 def redis_cluster_config_dict():
     """Redis Cluster configuration dict for integration tests.
-    
+
     Returns connection parameters for Valkey Cluster on ports 36390-36392.
     Redis Cluster requires startup_nodes list for proper cluster discovery.
     """
@@ -65,7 +66,7 @@ def redis_cluster_config_dict():
 @pytest.fixture(scope="session")
 def postgres_config_dict():
     """PostgreSQL configuration dict for integration tests.
-    
+
     Returns connection parameters for PostgreSQL 18 with TimescaleDB on port 35432.
     """
     return {
@@ -80,12 +81,12 @@ def postgres_config_dict():
 @pytest.fixture(scope="function")
 async def postgres_connection(postgres_config_dict):
     """Async PostgreSQL connection fixture.
-    
+
     Creates a connection to PostgreSQL for integration tests.
     Does NOT create tables — use postgres_table fixture for that.
-    
+
     Usage::
-    
+
         @pytest.mark.asyncio
         async def test_something(postgres_connection):
             await postgres_connection.execute("SELECT 1")
@@ -94,7 +95,7 @@ async def postgres_connection(postgres_config_dict):
         import asyncpg
     except ImportError:
         pytest.skip("asyncpg not installed")
-    
+
     conn = await asyncpg.connect(
         host=postgres_config_dict["host"],
         port=postgres_config_dict["port"],
@@ -109,11 +110,11 @@ async def postgres_connection(postgres_config_dict):
 @pytest.fixture(scope="function")
 async def postgres_table(postgres_connection):
     """Create test table and cleanup after test.
-    
+
     Creates a simple test table before test and drops it after.
-    
+
     Usage::
-    
+
         @pytest.mark.asyncio
         async def test_with_table(postgres_table):
             await postgres_table.execute("INSERT INTO test_table (name) VALUES ('test')")
@@ -138,7 +139,7 @@ async def postgres_table(postgres_connection):
 @pytest.fixture(scope="session")
 def kafka_config_dict():
     """Kafka configuration dict for integration tests.
-    
+
     Returns connection parameters for Kafka 3.9 on port 39092.
     """
     return {
@@ -150,20 +151,20 @@ def kafka_config_dict():
 @pytest.fixture(scope="function")
 def kafka_topic(kafka_config_dict):
     """Create and cleanup a test Kafka topic.
-    
+
     Creates 'test-topic' with 3 partitions before test,
     deletes it after test.
-    
+
     Usage::
-    
+
         def test_with_topic(kafka_topic):
             # kafka_topic is the topic name
             producer.send(kafka_topic, {"key": "value"})
     """
     import subprocess
-    
+
     topic_name = "test-topic"
-    
+
     # Create topic
     try:
         subprocess.run(
@@ -189,11 +190,11 @@ def kafka_topic(kafka_config_dict):
             capture_output=True,
             timeout=10,
         )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
+    except subprocess.TimeoutExpired, FileNotFoundError:
         pytest.skip("Kafka not available or docker not running")
-    
+
     yield topic_name
-    
+
     # Delete topic
     try:
         subprocess.run(
@@ -215,7 +216,7 @@ def kafka_topic(kafka_config_dict):
             capture_output=True,
             timeout=10,
         )
-    except (subprocess.TimeoutExpired, FileNotFoundError):
+    except subprocess.TimeoutExpired, FileNotFoundError:
         pass  # Ignore cleanup errors
 
 
@@ -227,7 +228,7 @@ def kafka_topic(kafka_config_dict):
 @pytest.fixture(scope="session")
 def s3_config_dict():
     """S3/MinIO configuration dict for integration tests.
-    
+
     Returns connection parameters for MinIO on port 39000.
     """
     return {
@@ -244,19 +245,19 @@ def s3_config_dict():
 @pytest.fixture(scope="function")
 def s3_bucket(s3_config_dict):
     """Create and cleanup a test S3 bucket.
-    
+
     Creates bucket before test and deletes all objects after.
-    
+
     Usage::
-    
+
         def test_with_bucket(s3_bucket, s3_client):
             s3_client.put_object(Bucket=s3_bucket, Key="test.txt", Body=b"data")
     """
     import boto3
     from botocore.exceptions import ClientError
-    
+
     bucket_name = f"test-bucket-{os.urandom(4).hex()}"
-    
+
     # Create bucket
     s3_client = boto3.client(
         "s3",
@@ -265,7 +266,7 @@ def s3_bucket(s3_config_dict):
         aws_secret_access_key=s3_config_dict["secret_key"],
         region_name=s3_config_dict["region_name"],
     )
-    
+
     try:
         s3_client.create_bucket(Bucket=bucket_name)
     except ClientError as e:
@@ -273,9 +274,9 @@ def s3_bucket(s3_config_dict):
             pass  # Bucket already exists
         else:
             pytest.skip(f"MinIO not available: {e}")
-    
+
     yield bucket_name
-    
+
     # Cleanup: delete all objects and the bucket
     try:
         objects = s3_client.list_objects_v2(Bucket=bucket_name)
@@ -290,14 +291,14 @@ def s3_bucket(s3_config_dict):
 @pytest.fixture(scope="function")
 def s3_client(s3_config_dict):
     """S3 client (boto3) fixture for integration tests.
-    
+
     Usage::
-    
+
         def test_s3_operations(s3_client, s3_bucket):
             s3_client.put_object(Bucket=s3_bucket, Key="test.txt", Body=b"data")
     """
     import boto3
-    
+
     client = boto3.client(
         "s3",
         endpoint_url=s3_config_dict["endpoint_url"],
