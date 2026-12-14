@@ -23,7 +23,7 @@ permissions:
 
 Follow `AGENTS.md` strictly.
 
-> 💡 **@see Block:** Optional. Add role-specific references to global rules or domain docs when applicable.
+> 💡 **@see Block:** Optional. Mention files significant to this role that are not covered by other rules (guides, registries, templates) so agents analyze them before acting.
 
 @see: [Optional: `🔴 LMB-04M003`, domain-specific docs, etc.]
 
@@ -113,7 +113,7 @@ Follow `AGENTS.md` strictly.
 
 ### Common Mistakes to Avoid
 - ❌ Duplicating global coordination rules (Role Coordination and Collaboration)
-- ❌ Missing @see references to relevant global rules
+- ❌ Missing @see mentions of role-significant files not covered by other rules
 - ❌ Inconsistent section ordering
 - ❌ Rules without RFC 2119 keywords
 - ❌ Wrong emoji for severity level

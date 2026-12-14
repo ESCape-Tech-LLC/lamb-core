@@ -5,12 +5,17 @@ permissions:
   - action: edit
     resource: "tests/**"
     effect: allow
+  # Test infra scripts are stabilized: edits require confirmation (write-then-
+  # execute escalation channel, audit 2026-12-14 Finding 1); execution stays
+  # frictionless via `./scripts/*` below (TEST-101 lifecycle restarts).
   - action: edit
     resource: "scripts/**"
-    effect: allow
+    effect: ask
+  # Same write-then-execute vector via compose edits (Finding 2); routine
+  # `docker compose ... ps/logs/exec` remains allowed below.
   - action: edit
     resource: "docker-compose.test.yml"
-    effect: allow
+    effect: ask
   - action: edit
     resource: "tmp_docs/test-engineer/**"
     effect: allow
@@ -31,8 +36,14 @@ permissions:
     resource: "uv run ruff check --fix tests*"
     effect: allow
   - action: shell
+    resource: "uv run coverage *"
+    effect: allow
+  - action: shell
     resource: "docker compose -f docker-compose.test.yml *"
     effect: allow
+  # Intentionally allowed (audit 2026-12-14): the test engineer must restart
+  # test infra (TEST-101); the write-then-execute vector is gated by the
+  # `scripts/**` edit rule above, not by execution.
   - action: shell
     resource: "./scripts/*"
     effect: allow
@@ -63,7 +74,7 @@ Follow `AGENTS.md` strictly.
 - `🔴 TEST-002`: MUST use `pytest-asyncio` with `asyncio_mode = "auto"`, class-scoped fixtures
 - `🔴 TEST-003`: MUST use real Docker services (PostgreSQL, Valkey, MinIO, Kafka) for integration tests; use isolated harnesses for pure core/characterization tests
 - `🔴 TEST-004`: MUST use async-first test selection — use plain `def test_*` for pure sync/CPU helpers; use `async def test_*` for coroutines, ASGI lifecycles, `contextvars`, and I/O tests
-- `🔴 TEST-005`: MUST edit only `tests/**`, `scripts/**`, and `docker-compose.test.yml`; never create `/tmp` or scratch test files
+- `🔴 TEST-005`: MUST edit only `tests/**`, `scripts/**`, `docker-compose.test.yml`, and `tmp_docs/test-engineer/**`; never create `/tmp` or scratch test files
 - `🔴 TEST-006`: MUST read `lamb/` (`file:line`) before changing failing tests. Rewrite/delete flawed or hallucinated tests; keep tests failing and report `file:line` if `lamb/` has a genuine bug — discovered bugs recorded in `tests/TODO.md`
 
 **A.2. Test Infrastructure Rules:**

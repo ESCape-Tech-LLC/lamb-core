@@ -19,7 +19,8 @@ Follow project's `AGENTS.md` (or equivalent global rules file).
 |------|---------|
 | `AGENTS.md` | Global rules — source of truth |
 | `AGENTS_RULES_DEPRECATED.md` | Deprecated global rules registry (if exists) |
-| `opencode.jsonc` | Global permissions, MCP, references |
+| `opencode.jsonc` | Global permissions, MCP |
+| `.opencode/opencode.jsonc` | Machine-local config: model, MCP, references (if exists) |
 | `.opencode/AGENT_TEMPLATE.md` | Template reference (if exists) |
 
 ### Agent Files (Discover Dynamically)
