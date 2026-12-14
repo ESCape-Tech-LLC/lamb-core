@@ -5,12 +5,17 @@ permissions:
   - action: edit
     resource: "tests/**"
     effect: allow
+  # Test infra scripts are stabilized: edits require confirmation (write-then-
+  # execute escalation channel, audit 2026-12-14 Finding 1); execution stays
+  # frictionless via `./scripts/*` below (TEST-101 lifecycle restarts).
   - action: edit
     resource: "scripts/**"
-    effect: allow
+    effect: ask
+  # Same write-then-execute vector via compose edits (Finding 2); routine
+  # `docker compose ... ps/logs/exec` remains allowed below.
   - action: edit
     resource: "docker-compose.test.yml"
-    effect: allow
+    effect: ask
   - action: edit
     resource: "tmp_docs/test-engineer/**"
     effect: allow
@@ -31,8 +36,14 @@ permissions:
     resource: "uv run ruff check --fix tests*"
     effect: allow
   - action: shell
+    resource: "uv run coverage *"
+    effect: allow
+  - action: shell
     resource: "docker compose -f docker-compose.test.yml *"
     effect: allow
+  # Intentionally allowed (audit 2026-12-14): the test engineer must restart
+  # test infra (TEST-101); the write-then-execute vector is gated by the
+  # `scripts/**` edit rule above, not by execution.
   - action: shell
     resource: "./scripts/*"
     effect: allow

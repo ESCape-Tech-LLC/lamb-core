@@ -13,12 +13,44 @@ This skill safely updates the `[Unreleased]` section in `CHANGELOG.md` by intell
 2. **Actual code changes** (git diff) to understand real modifications
 3. **Existing `[Unreleased]` content** that may already contain entries
 
+## Type Taxonomy
+
+Entry types for `[Unreleased]` records — semantic source of truth, aligned with Conventional Commits 1.0.0; `DOC-202` categories map one-to-one onto these types.
+
+**Conventional Commits types:**
+
+| Type | Meaning | Category |
+|------|---------|----------|
+| `feat` | New functionality | Features |
+| `fix` | Bug fixes | Bug Fixes |
+| `refactor` | Code only: internal changes without behavior change | Refactoring |
+| `docs` | ALL documentation: product (docs/**, README, guides, API reference) AND project meta (contributing, changelog-meta, WRITER-GUIDE, LICENSE) | Documentation |
+| `chore` | Maintenance: formatting, pyproject, configs, dev tools and scripts (pre-commit, bump.sh) | Chores |
+| `build` | Dependencies and build system (replaces retired `dep`) | Dependencies |
+| `test` | Tests and test infrastructure | Tests |
+
+**Project extensions (no Conventional Commits equivalent):**
+
+| Type | Meaning | Category |
+|------|---------|----------|
+| `break` | Breaking changes — behavior or public-surface changes (in commits expressed via `!` / `BREAKING CHANGE`; kept as a changelog type for readability) | Breaking Changes |
+| `deprecate` | Deprecation announcements (analog of the Deprecated section in Keep a Changelog) | Deprecations |
+| `ai` | AI-agent configuration and related conventions: `.opencode/**` (agents, rules, skills, commands), architecture proposals, agent conventions (e.g., `architecture/overview.md` §11) | AI |
+
+**Decision rules for ambiguous cases:**
+- Code change → `refactor`; behavior / public-surface change → `break` (regardless of the kind of work)
+- Product AND meta documentation → `docs`
+- `.opencode` config OR architecture proposals / agent conventions → `ai`
+- Tests → `test`; pyproject / formatting → `chore`; dev tools / scripts (pre-commit, bump.sh) → `chore`; release / build scripts → `build`; dependencies → `build`
+
+> ⚠️ RETIRED types (2026-12-14): `ref` — code refactoring → `refactor`, reference/docs work → `docs`/`ai`; `dep` → `build`, `tests` → `test`, `tools` → `chore` (Conventional Commits alignment). Do NOT use retired types in new entries. Released sections are never migrated (`DOC-201`); the historical singular `doc:` type in old releases stays as-is.
+
 ## Compliance with AGENTS.md
 
 | Rule | Requirement | Implementation |
 |------|-------------|----------------|
 | `🔴 DOC-201` | Edit [Unreleased] only | Never modify released sections (below `---`) |
-| `🔴 DOC-202` | Use standard categories | Features, Bug Fixes, Refactoring, Breaking Changes, Deprecations, Documentation, Dependencies, Chores, Tools |
+| `🔴 DOC-202` | Use standard categories | Breaking Changes, Features, Bug Fixes, Refactoring, Deprecations, Documentation, Dependencies, Chores, Tests, AI |
 | `🔴 DOC-203` | Format: `- type: \`module\` - description` | All entries formatted exactly |
 | `🔴 DOC-204` | Insert at top of Unreleased | New entries placed after header, merged with existing |
 | `🔴 LMB-02M003` | Read file fresh before modify | Phase 2 re-reads CHANGELOG.md before write |
@@ -30,7 +62,7 @@ This skill safely updates the `[Unreleased]` section in `CHANGELOG.md` by intell
 ```bash
 git log <last-tag>..HEAD --oneline
 ```
-- Extract commit type from prefix (feat:, fix:, ref:, etc.)
+- Extract commit type from prefix (feat:, fix:, refactor:, etc.)
 - Extract module from commit message
 - Use as initial semantic hint
 
@@ -76,18 +108,19 @@ For each commit since last tag:
 
 ### Step 3: Classify and Group
 ```markdown
-Categories (priority order):
-1. Breaking Changes — removed APIs, signature changes, behavior changes
-2. Features — new functionality
-3. Bug Fixes — fixes, patches, corrections
-4. Refactoring — internal improvements without behavior change
-5. Deprecations — deprecated APIs
-6. Documentation — docs, comments, examples
-7. Dependencies — dependency updates
-8. Chores — maintenance, config
-9. Tools — dev tools, scripts
-10. Tests — test infrastructure
-11. AI/Architecture — AI agents, architectural changes
+Categories (priority order) → entry type (see Type Taxonomy):
+1. Breaking Changes — removed APIs, signature changes, behavior changes → `break`
+2. Features — new functionality → `feat`
+3. Bug Fixes — fixes, patches, corrections → `fix`
+4. Refactoring — internal code improvements without behavior change → `refactor`
+5. Deprecations — deprecated APIs → `deprecate`
+6. Documentation — product docs (docs/**, README, guides, API reference) AND project meta docs → `docs`
+7. Dependencies — dependency updates → `build`
+8. Chores — maintenance, pyproject, formatting, configs, dev tools/scripts → `chore`
+9. Tests — tests and test infrastructure → `test`
+10. AI — `.opencode/**` config, architecture proposals, agent conventions → `ai`
+
+Note: retired types (`ref`, `dep`, `tests`, `tools`) are never used for new entries (see Type Taxonomy).
 ```
 
 ### Step 4: Deduplicate

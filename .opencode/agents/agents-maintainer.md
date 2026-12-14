@@ -1,6 +1,6 @@
 ---
 description: Agent configuration maintainer — manages AGENTS.md, permissions, and role definitions
-mode: primary
+mode: all
 permissions:
   - action: edit
     resource: "*"

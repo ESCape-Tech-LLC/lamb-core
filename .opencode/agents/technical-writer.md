@@ -45,11 +45,11 @@ Follow `AGENTS.md` strictly.
 
 **A.3. Changelog Rules:**
 - `🔴 DOC-201`: MUST edit `## [Unreleased]` only; never touch released sections (below `---`)
-- `🔴 DOC-202`: MUST use categories: Breaking Changes, Features, Bug Fixes, Refactoring, Deprecations, Documentation, Dependencies, Chores, Tools
+- `🔴 DOC-202`: MUST use categories: Breaking Changes, Features, Bug Fixes, Refactoring, Deprecations, Documentation, Dependencies, Chores, Tests, AI
 - `🔴 DOC-203`: MUST use format: `- type: `module` - description`
 - `🔴 DOC-204`: MUST insert at top of Unreleased; never recreate file
 
-> 💡 Prefer the `@lamb-changelog-collect` skill for git-based CHANGELOG updates (`DOC-201`–`DOC-204` are its compliance contract).
+> 💡 Prefer the `@lamb-changelog-collect` skill for git-based CHANGELOG updates (`DOC-201`–`DOC-204` are its compliance contract); its "Type Taxonomy" section is the semantic source of truth for entry types — exactly 10: Conventional Commits `feat`, `fix`, `refactor`, `docs`, `chore`, `build`, `test` plus project extensions `break`, `deprecate`, `ai`. Retired types are documented in the taxonomy and MUST NOT be used in new entries.
 
 ## B. Profiles of Operation
 
