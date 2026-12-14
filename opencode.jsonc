@@ -1,0 +1,151 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  // ===========================================================================
+  // GLOBAL SETTINGS
+  // ===========================================================================
+  "instructions": [
+    "AGENTS.md",
+    "architecture/overview.md"
+  ],
+  // --- Automations: disabled (unused) ---
+  "automations": false,
+  // --- Formatter: ruff via uv (bare `ruff` not on PATH); .py/.pyi ---
+  "formatter": {
+    "ruff": {
+      "command": ["uv", "run", "ruff", "format", "$FILE"]
+    }
+  },
+  // --- Watcher: keep generated/cached dirs out of the filesystem watcher ---
+  "watcher": {
+    "ignore": [
+      ".venv/**",
+      ".pytest_cache/**",
+      ".ruff_cache/**",
+      "**/__pycache__/**",
+      "**/*.egg-info/**"
+    ]
+  },
+  // REMINDER (not enabled): `"experimental": { "todo": true }` adds the
+  // `todowrite` tool for multi-step work tracking (default: false).
+  // ===========================================================================
+  // GLOBAL PERMISSIONS (default for all agents)
+  // ===========================================================================
+  // Shared policy only. Machine-specific settings (MCP endpoints, local paths)
+  // live in .opencode/opencode.jsonc (gitignored, per-developer).
+  // NOTE: OpenCode uses last-match-wins — broad rules first, specific allows last.
+  // ===========================================================================
+  "permissions": [
+    // --- Read: everything within the project is allowed ---
+    { "action": "read",                                   "resource": "*",                                     "effect": "allow" },
+    { "action": "glob",                                   "resource": "*",                                     "effect": "allow" },
+    { "action": "grep",                                   "resource": "*",                                     "effect": "allow" },
+
+    // --- Edit: Deny all by default (V2: write/patch are covered by `edit`) ---
+    { "action": "edit",                                   "resource": "*",                                     "effect": "deny" },
+
+    // --- Edit/Read: .env files require confirmation (root + nested; `*` spans `/`) ---
+    { "action": "edit",                                   "resource": "*.env*",                                "effect": "ask" },
+    { "action": "read",                                   "resource": "*.env*",                                "effect": "ask" },
+
+    // --- Explicit .env exceptions (last-match-wins) ---
+    // .env.test: committed fixture, dummy localhost credentials only
+    { "action": "edit",                                   "resource": ".env.test",                             "effect": "allow" },
+    { "action": "read",                                   "resource": ".env.test",                             "effect": "allow" },
+    { "action": "read",                                   "resource": "*.env.example",                         "effect": "allow" },
+
+    // --- External directories: access requires confirmation ---
+    { "action": "external_directory",                     "resource": "*",                                     "effect": "ask" },
+
+    // --- Execute: Disable Code Mode ---
+    // NOTE: Qwen 397b tends to hallucinate and can't recognize permissions/tools
+    { "action": "execute",                                "resource": "*",                                     "effect": "deny" },
+
+    // --- JetBrains MCP (pycharm): deny ALL actions, fail-closed ---
+    // NOTE: server is machine-local (.opencode/opencode.jsonc); rules inert without it.
+    { "action": "pycharm_*",                              "resource": "*",                                     "effect": "deny" },
+
+    // --- PyCharm MCP: read-only allow-list ---
+    // Code inspection
+    { "action": "pycharm_read_file",                      "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_list_directory_tree",            "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_search_file",                    "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_search_text",                    "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_search_regex",                   "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_search_symbol",                  "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_symbol_info",                "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_analyze_calls",                  "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_file_problems",              "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_lint_files",                     "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_all_open_file_paths",        "resource": "*",                                     "effect": "allow" },
+    // VCS status (read-only)
+    { "action": "pycharm_git_status",                     "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_changelists",                "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_repositories",               "resource": "*",                                     "effect": "allow" },
+    // Project info
+    { "action": "pycharm_get_project_modules",            "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_project_dependencies",       "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_python_environment",         "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_run_configurations",         "resource": "*",                                     "effect": "allow" },
+    // DB read-only
+    { "action": "pycharm_list_database_connections",      "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_list_database_schemas",          "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_database_object_description","resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_introspect_schema",              "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_list_schema_objects",            "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_list_schema_object_kinds",       "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_preview_table_data",             "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_list_recent_sql_queries",        "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_list_data_extractors",           "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_inspect_import_file",            "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_inspect_import_query",           "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_fetch_query_result",             "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_air_set_session_title",          "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_get_notebook_state",             "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_cancel_sql_query",               "resource": "*",                                     "effect": "allow" },
+    { "action": "pycharm_test_database_connection",       "resource": "*",                                     "effect": "allow" },
+    // SQL queries: ask for now (LMB-06M001; data source not read-only)
+    { "action": "pycharm_execute_sql_query",              "resource": "*",                                     "effect": "ask" },
+
+    // --- JetBrains Air MCP: universal executor requires confirmation ---
+    // NOTE: nested calls are not re-checked; the ask prompt shows the command.
+    { "action": "jetbrains_air_ide_execute_tool",         "resource": "*",                                     "effect": "ask" },
+
+    // --- Subagents: Require confirmation (role overrides in frontmatter) ---
+    { "action": "subagent",                               "resource": "*",                                     "effect": "ask" },
+
+    // --- Web: Fetch URLs and search with confirmation (research) ---
+    { "action": "webfetch",                               "resource": "*",                                     "effect": "ask" },
+    { "action": "websearch",                              "resource": "*",                                     "effect": "ask" },
+    // SearXNG MCP (global config) is another web channel — same confirmation policy
+    { "action": "searxng_*",                              "resource": "*",                                     "effect": "ask" },
+
+    // --- Shell: Deny all by default (last match wins) ---
+    { "action": "shell",                                  "resource": "*",                                     "effect": "deny" },
+    // --- Shell: Git read-only (safe operations for all agents) ---
+    // NOTE: a pattern ending in " *" also matches the bare command
+    { "action": "shell",                                  "resource": "git status *",                          "effect": "allow" },
+    { "action": "shell",                                  "resource": "git diff *",                            "effect": "allow" },
+    { "action": "shell",                                  "resource": "git log *",                             "effect": "allow" },
+    { "action": "shell",                                  "resource": "git show *",                            "effect": "allow" },
+    { "action": "shell",                                  "resource": "git describe *",                        "effect": "allow" },
+    // --- Shell: Text processing (read-only, safe for all agents) ---
+    { "action": "shell",                                  "resource": "tail *",                                "effect": "allow" },
+    { "action": "shell",                                  "resource": "head *",                                "effect": "allow" },
+    { "action": "shell",                                  "resource": "wc *",                                  "effect": "allow" },
+    { "action": "shell",                                  "resource": "sort *",                                "effect": "allow" },
+    { "action": "shell",                                  "resource": "uniq *",                                "effect": "allow" },
+    // --- Shell: Basic utilities (safe for all agents) ---
+    { "action": "shell",                                  "resource": "ls *",                                  "effect": "allow" },
+    { "action": "shell",                                  "resource": "pwd",                                   "effect": "allow" },
+    { "action": "shell",                                  "resource": "which *",                               "effect": "allow" },
+    { "action": "shell",                                  "resource": "dirname *",                             "effect": "allow" },
+    { "action": "shell",                                  "resource": "basename *",                            "effect": "allow" },
+    // Exact match (no wildcard): session-id lookup for tmp_docs hygiene (LMB-05M002)
+    { "action": "shell",                                  "resource": "echo $OPENCODE_SESSION_ID",             "effect": "allow" },
+    // --- Shell: Temporary file cleanup ---
+    // NOTE: "*" spans "/", so `rm tmp_docs/*` also covers nested paths
+    { "action": "shell",                                  "resource": "rm tmp_docs/*",                         "effect": "allow" },
+    { "action": "shell",                                  "resource": "rm -rf tmp_docs/*",                     "effect": "allow" },
+    { "action": "shell",                                  "resource": "rmdir tmp_docs/*",                      "effect": "allow" }
+  ]
+}

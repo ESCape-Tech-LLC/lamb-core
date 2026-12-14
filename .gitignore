@@ -51,6 +51,15 @@ bkp/*
 crt/*
 !crt/.gitkeep
 
+# def: agent temporary files
+tmp_docs/*
+!tmp_docs/.gitkeep
+!tmp_docs/*/
+tmp_docs/*/*
+!tmp_docs/*/.gitkeep
+# def: local reference projects context (agent-only, never commit)
+.local-references.md
+
 # def: data
 data/*
 data/geoip/*
@@ -88,6 +97,10 @@ celerybeat-schedule.db
 celerybeat-schedule
 celerybeat-schedule*
 
+# def: opencode machine-local config (per-developer paths; shared policy lives in root opencode.jsonc)
+.opencode/opencode.jsonc
+.opencode/opencode.json
+
 # def: locks
 # yeap, now we ignore locks
 Cargo.lock
@@ -106,3 +119,6 @@ sbom-esi-backend.json
 sbom-esi-backend-update.json
 sbom-esi-backend-update.odt
 sbom-requirements.txt
+
+# test: temporal
+.tests_legacy
