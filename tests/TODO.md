@@ -1,6 +1,6 @@
 # Tests TODO
 
-**Last updated:** 2026-12-15  
+**Last updated:** 2026-12-16  
 **Status:** 1480 passed, 1 skipped, 0 failed (full suite, branch `fix/s3_async_engine`, 145.32s)
 
 ---
@@ -30,6 +30,8 @@
 - **Found:** breaking-guard audit of `fix/s3_async_engine` (2026-12-14), not via a failing test
 - **In-code TODO:** added 2026-12-14 (`lamb/types/image_type.py:86-89`, @developer) — behaviour unchanged, comment only
 - **Status update (2026-12-14):** fix DEFERRED by stakeholder decision — separate future task; the nit about the `response_encode` suppress (redundant `BotoCoreError` after the presigned wrap) closed as "leave as-is"
+
+### 4. _(RESOLVED 2026-12-16, branch `fix/execution_time` — moved to Recently Fixed #16)_
 
 ---
 
@@ -91,6 +93,7 @@ These skips are intentional and documented in code:
 13. **S3 closed surface extension — LookupError retired, presigned wrapped, put OSError wrapped** (stakeholder-approved 2026-12-14, items 2a–2g) — `lamb/service/aws/s3engine.py`: `head_object_hash` ×2 now raises `exc.ExternalServiceError` (502, `__cause__`=KeyError) instead of builtin `LookupError` when the HEAD response carries no ETag; `generate_presigned_url` base (inherited by `AsyncS3Engine`) and sync override both wrap ANY presigning failure into `ExternalServiceError` (502) — previously the base had no wrapping at all and the sync override caught only `ClientError`; `put_object` ×2 prepare the body INSIDE the try, so preparation `OSError` (PermissionError/IsADirectoryError) becomes `ServerError` (500) instead of raw escape; `object_exists` ×2 gained Raises sections (logic unchanged); docstrings aligned (head_object code set NoSuchKey/404, delete_object defensive branch). Co-change: `lamb/types/image_type.py:91` suppress extended to `(BotoCoreError, exc.ExternalServiceError)` — required by the presigned wrap, otherwise the latent `response_encode` path breaks. Tests: unit `100 passed in 0.22s` (missing-etag → 502 + `__cause__`, directory-body → 500 sync/async, presigned BotoCoreError → 502 sync/base); targeted middleware+api+image run `47 passed`. Breaking-guard audit: SAFE TO SHIP (no blockers; all 4 behavioral shifts pytest-covered; nits non-blocking: base `normalize_path` before try, dead `ApiError` branch in base, pre-existing ETag present-but-None raw `AttributeError` edge, redundant `BotoCoreError` in image_type suppress).
 14. **Test harness restructured to classic Django project layout** (stakeholder-approved 2026-12-14) — `tests/test_settings.py` → `tests/settings.py` (`ROOT_URLCONF = "tests.urls"`, `LAMB_RESPONSE_APPLY_TO_APPS = ["api"]`, `tests.api` registered in `INSTALLED_APPS`); NEW root urlconf `tests/urls.py` (include + handler404/400/500 moved here by Django convention); `tests/api/` is now a proper app: NEW `apps.py` (`ApiConfig`, label `api`), NEW `models.py` (empty by design), `urls.py` rewritten as the app url table with `app_name = "api"` (merged from `routes.py`); NEW entrypoints `tests/manage.py` (`uv run python tests/manage.py check|test`) and `tests/asgi.py`; references updated: `tests/conftest.py` ×3, `tests/integration/types/test_image_and_device_types.py:10`, comments in kafka/e2e tests, `tests/unit/test_middleware.py::_make_error_request` default `app_name` `"tests"` → `"api"` (matches the new setting). `tests/test_settings.py` and `tests/api/routes.py` DELETED by stakeholder (2026-12-14, verified: `ls` → No such file, git `D`, zero code references); `manage.py check` → "System check identified no issues (0 silenced)". `runtests.py` (root): DEAD legacy — zero references repo-wide, broken by the settings rename, superseded by `uv run pytest` + `tests/manage.py test`; DELETED by stakeholder (2026-12-14, verified: `ls` → No such file, git `D`; only this historical mention remains).
 15. **Nit 1+2: presigned normalize_path symmetry + ETag standard extraction route** (stakeholder-approved 2026-12-14) — `lamb/service/aws/s3engine.py`: base `generate_presigned_url` moves `_path = self.normalize_path(path)` inside the try (symmetry with the sync override; zero perf cost — CPython 3.11+ zero-cost exception handling, the try block already existed); `head_object_hash` ×2 replaces the hand-rolled `try/except KeyError` with the standard extraction route `dpath_value(response, "ETag", req_type=v_opt_string, allow_none=True, default=None)` + explicit `if etag is None: raise exc.ExternalServiceError(...)` — missing key / explicit None / empty / non-string values ALL converge to None via dpath's default route (verified in `lamb/utils/dpath.py`: the outer except returns `default` for any extraction/conversion failure; `v_opt_string` raises `InvalidParamTypeError` for non-str, which the default swallows), no more raw `AttributeError` on ETag present-but-None; Raises docstrings ×2 updated (§A.2: explicit raise, no `__cause__`). Tests: +7 (etag None/non-string/empty variants, presigned normalize_path failure ×sync/base) + 2 async buffer pins (bytearray/memoryview through `_prepare_body_async` — stakeholder-approved 2026-12-15: explicit async-side symmetry so a future ladder divergence fails loudly instead of drifting through the sync delegation) → unit `109 passed in 0.23s`; ruff project-config clean (§A.5). Full suite: `1480 passed, 1 skipped, 15 warnings in 145.32s (0:02:25)`. Nit 3 (redundant `BotoCoreError` in the image_type suppress): DEFERRED by stakeholder decision (2026-12-14) — leave as-is; the `response_encode` path fix (config injection) is tracked as Known Failure #3, future task.
+16. **Async DB writer worker — `task_done()` in the error branch** (RESOLVES old Known Failure #4; stakeholder-approved 2026-12-16, branch `fix/execution_time`, variant A; @developer) — `lamb/middleware/execution_time.py::async_db_writer_worker`: `batch` is initialized before the try on each iteration; the `except Exception:` branch now calls `async_db_writer_queue.task_done()` for every dequeued item (when the failure happens on `get()` itself the batch is empty → no-op), so queue accounting stays consistent and `queue.join()` never hangs; the failed batch's metrics are DROPPED — metric loss accepted by design (no requeue). Success path and the `CancelledError` branch untouched; the in-code TODO comment removed; docstring documents the drop-but-account contract. Companion fix: `lamb/execution_time/model.py::LambExecutionTimeMarker.__str__` renders a readable one-line summary `"{marker}: {relative_interval:.6f} sec. [{percentage:.2f}%] ({absolute_interval:.6f} sec.)"` with a `"marker"` label fallback for None/empty names — the `_metrics_log` marker lines no longer print object reprs. Tests: `tests/unit/middleware/test_execution_time.py::TestWorkerErrorBranchTaskDone` — the `xfail(strict=True)` desired-behavior spec converted to passing pins (`test_error_branch_calls_task_done_and_join_completes`, `test_error_branch_drops_failed_batch_metrics`); marker-log expectations updated to the readable format; new direct `__str__` tests in `tests/unit/execution_time/test_model.py::TestLambExecutionTimeMarkerStr` (format, None fallback, empty-string fallback).
 
 ---
 
@@ -114,6 +117,38 @@ These skips are intentional and documented in code:
 | **Total** | **75** | 19 auto-fixable (`ruff check tests/ --fix`) |
 
 **Suggested approach if picked up later:** separate commit — `uv run ruff check tests/ --fix` (19 auto) + manual pass over the rest + full-suite run; never mix with content changes.
+
+---
+
+## 🧹 Test Cleanup Backlog (deferred — audit 2026-12-16)
+
+**Decision (stakeholder, 2026-12-16):** cleanup of empty/tautological tests DEFERRED — separate future task; findings recorded here so they are not lost. Source: read-only audit of the whole suite (79 files, ~1445 tests) by the audit agent; the FULL audit report is available in the 2026-12-16 session history — this is a compressed pointer only.
+
+**Systematic patterns (5):**
+
+| # | Pattern | Where (compressed) |
+|---|---------|--------------------|
+| 1 | `try/except → pass/skip` masking (real failures masquerade as skips) | `performance/` file; `unit/utils/test_utils_core.py` (:225/:240 skip); WHOLE `integration/service/redis/test_integration.py` (real service failures masquerade under skips); 7 validator files' `test_*_none` (email/ip/port/timeout/range/url/length — accept both outcomes). Fix exemplar: `unit/utils/validators/test_phone_number.py:429` (exact `pytest.raises`) |
+| 2 | Logging-only tests, no asserts | 9 × `comparison_summary` across all 5 performance files + 3 in `unit/utils/dpath/test_dpath_performance.py` |
+| 3 | ~35 perf tests asserting only `elapsed > 0` (no threshold/budget — smoke-class) | performance suite |
+| 4 | hasattr-only on side-effects | `unit/test_middleware.py`:197 (test_start), :503-504 (duplicates of :481), :147-148/:169-170; `unit/utils/test_utils_core.py`:188/:197/:208/:330 (`@lazy_default` never covered behaviorally — public API) |
+| 5 | Ever-true `or` constructions | `unit/ext/test_geoip.py`:24/:235, `unit/types/test_device_info_type.py`:150, `unit/service/redis/test_cache.py`:235 (decorator applied, function never called) |
+
+**Top-5 files for cleanup:**
+
+1. `performance/test_validators_transformers_performance.py` — 21 findings
+2. `integration/service/postgres/test_driver_selection.py` — 6 of 8 empty (self-check DSN: dict compared against itself)
+3. `unit/utils/test_utils_core.py` — 5 empty
+4. `integration/service/kafka/{test_engine_selection,test_client_preparation}.py` — 8 of 12 empty («future Kafka producer» — code never invoked)
+5. `unit/test_exc.py` — 9 tautological raise-in-raises (:256-299) + hasattr-only (:47) + repr (:324)
+
+**Other findings:**
+
+- `unit/contrib/test_db_events_log.py` / `test_db_settings.py` — one-line-comment files, ZERO tests (delete-or-implement candidates; note the TESTING.md policy about contrib being out of scope)
+- `unit/types/test_intenum_type.py:237-254` — test stdlib Enum, not `IntEnumType`
+- `unit/json/test_mixins.py` — 3 of ~5 empty (density)
+
+**Fully clean (baseline reference):** all of `tests/e2e/**`, all execution_time tests of branch `fix/execution_time` (incl. the `test_model.py` schema-contract rework of 2026-12-16), `test_meter.py`, `unit/db/**`, `integration/types/**`.
 
 ---
 

@@ -1,3 +1,5 @@
+"""Execution time metric and marker ORM models."""
+
 from __future__ import annotations
 
 import logging
@@ -39,6 +41,8 @@ _JSON = JSON().with_variant(JSONB, "postgresql")
 
 
 class LambExecutionTimeMetric(ResponseEncodableMixin, DeclarativeBase):
+    """SQLAlchemy model of a persisted per-request execution time metric."""
+
     __tablename__ = "lamb_execution_time_metric"
 
     # columns
@@ -66,6 +70,14 @@ class LambExecutionTimeMetric(ResponseEncodableMixin, DeclarativeBase):
     # dynamic
     @hybrid_property
     def full_name(self):
+        """Composite "app_name:url_name" endpoint identifier.
+
+        Returns:
+            Colon-joined non-empty app/url name components.
+
+        Raises:
+            Nothing.
+        """
         return ":".join(compact([self.app_name, self.url_name]))
 
     # relations
@@ -77,6 +89,11 @@ class LambExecutionTimeMetric(ResponseEncodableMixin, DeclarativeBase):
 
     # methods
     def __init__(self):
+        """Initialize a metric placeholder with "INVALID" endpoint names.
+
+        Raises:
+            Nothing.
+        """
         self.app_name = "INVALID"
         self.url_name = "INVALID"
         self.http_method = None
@@ -92,6 +109,20 @@ class LambExecutionTimeMetric(ResponseEncodableMixin, DeclarativeBase):
 
 @event.listens_for(LambExecutionTimeMetric.__table__, "after_create")
 def execution_time_create_hypertable(target: Table, connection: Connection, **kwargs):
+    """Convert the metric table to a TimescaleDB hypertable after creation.
+
+    No-op unless `LAMB_EXECUTION_TIME_TIMESCALE` is enabled.
+
+    Args:
+        target: The created metric table.
+        connection: Active DB connection used to execute the DDL statements.
+        **kwargs: Ignored SQLAlchemy event parameters.
+
+    Raises:
+        ImproperlyConfiguredError: if the TimescaleDB statements fail (e.g. the
+            extension is not installed); the originating DB error is preserved
+            in `__cause__`.
+    """
     if not settings.LAMB_EXECUTION_TIME_TIMESCALE:
         return
     statement = (
@@ -119,6 +150,8 @@ def execution_time_create_hypertable(target: Table, connection: Connection, **kw
 
 
 class LambExecutionTimeMarker(ResponseEncodableMixin, DeclarativeBase):
+    """SQLAlchemy model of a single execution time marker inside a metric."""
+
     __tablename__ = "lamb_execution_time_marker"
     # columns
     metric_id: Mapped[int] = mapped_column(BIGINT, nullable=False)
@@ -141,6 +174,23 @@ class LambExecutionTimeMarker(ResponseEncodableMixin, DeclarativeBase):
         back_populates="markers",
         primaryjoin="foreign(LambExecutionTimeMarker.metric_id) == LambExecutionTimeMetric.metric_id",
     )  # type: LambExecutionTimeMetric
+
+    # methods
+    def __str__(self) -> str:
+        """Render the marker as a readable one-line log summary.
+
+        Returns:
+            Single line in the `ExecutionTimeMeter.get_log_messages` style:
+            "label: relative sec. [percentage%] (absolute sec.)". An unnamed
+            marker (None or empty) falls back to the "marker" label.
+
+        Raises:
+            Nothing.
+        """
+        return (
+            f"{self.marker or 'marker'}: {self.relative_interval:.6f} sec. "
+            f"[{self.percentage:.2f}%] ({self.absolute_interval:.6f} sec.)"
+        )
 
     # meta
     __table_args__ = (Index("lamb_execution_time_marker_metric_id_idx", metric_id),)

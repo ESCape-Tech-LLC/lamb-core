@@ -21,4 +21,6 @@ urlpatterns = [
     path("device_echo_sync/", views.DeviceEchoSyncView, name="device_echo_sync"),
     path("device_store_sync/", views.DeviceStoreSyncView, name="device_store_sync"),
     path("device_read_sync/", views.DeviceReadSyncView, name="device_read_sync"),
+    path("execution_time_ping/", views.ExecutionTimePingView, name="execution_time_ping"),
+    path("execution_time_ping_sync/", views.ExecutionTimePingSyncView, name="execution_time_ping_sync"),
 ]
