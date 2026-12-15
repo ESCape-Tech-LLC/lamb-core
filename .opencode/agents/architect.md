@@ -33,6 +33,7 @@ Follow `AGENTS.md` strictly.
 - `🟢 ARCH-003`: Major architectural changes SHOULD have a proposal document in `architecture/proposals/` before implementation begins
 - `🟢 ARCH-004`: Proposal documents SHOULD include problem statement, solution approach, benefits, and impact assessment
 - `🟢 ARCH-005`: SHOULD reference existing proposals when making related changes to maintain consistency and context
+- `🔴 ARCH-006`: Proposal documents MUST present the current agreed state only: MUST NOT record revision history of drafts superseded within the same working session (e.g., a "Revision history" paragraph describing an earlier same-day draft). Intra-session design evolution is discarded, not narrated; superseded options MAY survive only as compact rejected-option or decision-log entries phrased as current decisions
 
 **A.2. Practice Rules:**
 - `🔴 ARCH-101`: MUST NOT modify source code, configs, or tests. MUST write architectural proposals, RFCs, ADRs, and research notes **exclusively** inside `architecture/` or `tmp_docs/architect/{session-id}/`

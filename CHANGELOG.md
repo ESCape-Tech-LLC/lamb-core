@@ -4,43 +4,44 @@
 
 **Breaking Changes:**
 
-- break: `lamb.service.aws.s3engine` - unified closed exception surface across all methods of both engines, incl. `generate_presigned_url`: builtins (`FileNotFoundError`, `OSError`, `LookupError`) and all botocore errors no longer leak — only lamb `exc` types (404 / 500 / 502) escape (`ApiError` passes through unchanged). **Migration:** catch lamb `exc` types instead of builtin/botocore — full mapping in `docs/services/s3.md`
-- break: `lamb.service.aws.s3engine` - `bulk_put_objects` (sync/async) no longer swallows upload failures: on error it rolls back already-uploaded objects (best-effort, errors logged only) and re-raises the first failure — lamb `ApiError` unchanged, anything else as `ExternalServiceError` (502, fixed message, no `error_details`). Details: `docs/services/s3.md` (Error Handling)
+- break: `lamb.service.aws.s3engine` - unified closed exception surface across all methods of both engines (incl. `generate_presigned_url`): builtins and all botocore errors no longer leak — only lamb `exc` types (404/500/502) escape (`ApiError` passes through); `bulk_put_objects` no longer swallows upload failures (best-effort rollback, first failure re-raised). **Migration:** catch lamb `exc` types — mapping: `docs/services/s3.md`
 - break: `lamb.service.aws.s3engine` - bulk items with `mime_type=None` are now sent with `ContentType=""` (previously the header was absent)
 - break: `pyproject` - Python 3.14+ only (`requires-python` >=3.13 → >=3.14)
 
 **Features:**
 
-- feat: `lamb.service.aws.s3engine` - `put_object` (sync + async) validates the upload body and raises typed lamb `exc` errors (400 unsupported type / 404 missing file / 500 read failure / 502 S3 failure) instead of deep boto3/OSError errors; body-preparation `ApiError`s pass through unchanged — details: `docs/services/s3.md` (Error Handling)
-- feat: `lamb.utils.validators` - add `validate_json()` - JSON string/bytes parsing with optional JSON Schema validation; invalid schema definition → `InvalidParamValueError`, invalid `schema` argument type → `InvalidParamTypeError`; composes with `dpath_value` via `transform` — details: `docs/utilities/validators_transformers.md`
-- feat: `lamb.utils.validators` - `validate_length`/`validate_not_empty` `error_details` normalized from bare key to `{"key", "reason"}` dict (reasons: `empty_value`, `type_mismatch`, `too_short`, `too_long`); messages unchanged; `bytes` trimmed symmetric with `str`
+- feat: `lamb.service.aws.s3engine` - `put_object` (sync + async) validates and normalizes the upload body (path-like buffered, file-like streams pass through), raises typed lamb `exc` errors (400/404/500/502) — type matrix: `docs/services/s3.md` (Upload Body Types)
+- feat: `lamb.utils.validators` - add `validate_json()` - JSON parsing with optional JSON Schema validation; invalid schema definition → `InvalidParamValueError`, invalid `schema` argument type → `InvalidParamTypeError`; composes with `dpath_value` via `transform` — details: `docs/utilities/validators_transformers.md`
+- feat: `lamb.utils.validators` - `validate_length`/`validate_not_empty` `error_details` normalized to `{"key", "reason"}` dict (reasons: `empty_value`, `type_mismatch`, `too_short`, `too_long`); messages unchanged
 
 **AI:**
 
-- ai: `agents` - introduced 6 agent roles (`architect`, `developer`, `test-engineer`, `breaking-guard`, `technical-writer`, `agents-maintainer`) with permissions and modes; migrated to a two-level rule system (global `LMB-*` + domain `{ROLE}-*`) with status model and collaboration workflow
-- ai: `architecture` - agent working conventions (Google-style docstrings, exception raise-chain tracking) consolidated into `architecture/overview.md` Appendix A (A.1–A.5)
+- ai: `agents` - two-level rule system (global `LMB-*` + domain `{ROLE}-*`) with 6 agent roles; working conventions (Google-style docstrings, exception-chain tracking) in `architecture/overview.md` Appendix A
 
 **Refactoring:**
 
-- refactor: `lamb.service.aws.s3engine` - unified upload-body normalization in `put_object` (sync + async): path-like bodies buffered into bytes (full-memory limitation — see docs), borrowed file-like streams pass through and are never closed; type matrix + limitation: `docs/services/s3.md` (Upload Body Types)
 - refactor: `lamb.service.aws.s3engine` - async `bulk_put_objects` uploads concurrently instead of sequentially
 
 **Dependencies:**
 
-- build: `pyproject` - `aiofiles` added as an explicit runtime dependency (direct import in `lamb.service.aws`; previously only transitive)
-- build: `pyproject` - `jsonschema` added to runtime dependencies (JSON Schema validation for `validate_json`)
-- build: `pyproject` - `psycopg[c]` promoted from dev group to runtime dependencies
+- build: `pyproject` - runtime dependencies: `aiofiles` and `jsonschema` added (direct imports), `psycopg[c]` promoted from dev
 - build: `pyproject` - dependency cleanup: removed `ipykernel` (unused), `aiofile` (typo), `aiohttp` (still available transitively) and `aioredis` (unused) from runtime dependencies
 
 **Bug Fixes:**
 
+- fix: `lamb.types.device_info_type` - reading `DeviceInfo` from the DB now re-parses the stored `device_locale`: malformed values fall back to the configured default locale (graceful, symmetric with the request path) instead of staying a raw `str` — details: `docs/reference/types.md`
 - fix: `lamb.service.aws.s3engine` - Django `UploadedFile` uploads could be empty or truncated (upload cursor left at EOF)
+
+**Tests:**
+
+- test: `tests` - new `tests/e2e/` group (on par with unit/integration) with registered `e2e` marker: full HTTP-chain tests selected via `pytest -m e2e`; criteria in `tests/TESTING.md`
 
 **Documentation:**
 
-- docs: `services/s3` - document the refactored engine: corrected examples, upload body type matrix, error surface for the unified lamb `exc` surface (404/500/502), memory-bound limitation
-- docs: `README.md` - completely rewritten with updated sections (Database, Celery, Kafka, ASGI runners)
-- docs: `validators` - document `validate_json` (API reference, usage patterns, JSON Schema examples, error handling, security model); add `validate_length`/`validate_not_empty` error-details reference (reason codes)
+- docs: `lamb.types`, `lamb.middleware.device_info` - Google-style docstrings on the public API (Args/Returns/Raises with exception-chain tracking)
+- docs: `services/s3` - document the refactored engine: upload body type matrix, error surface (404/500/502), memory-bound limitation
+- docs: `README.md` - completely rewritten (Database, Celery, Kafka, ASGI runners)
+- docs: `validators` - `validate_json` reference + `validate_length`/`validate_not_empty` reason codes — `docs/utilities/validators_transformers.md`
 
 ---
 

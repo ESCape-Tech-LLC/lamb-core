@@ -10,6 +10,8 @@
 | [AP-006](proposals/AP-006-mesh-inter-process-communication.md) | Mesh Inter-Process Communication | v3.x | In Review | 2026-12-03 | 2026-12-13 | | Vladimir Konev & Principal Python Framework Architect |
 | [AP-007](proposals/AP-007-websocket-middleware.md) | WebSocket Middleware for Django Channels | v3.8 / v4.0 | In Review | 2026-12-04 | 2026-12-13 | | Vladimir Konev & Principal Python Framework Architect |
 | [AP-008](proposals/AP-008-validate-json.md) | JSON String Validation with JSON Schema Support | v3.x | Implemented | 2026-12-07 | 2026-12-13 | | Vladimir Konev & Principal Python Framework Architect |
+| [AP-009](proposals/AP-009-langcodes-locale.md) | Langcodes Locale: Simple Single-Engine BCP 47 Locale Handling | v3.8 | Draft | 2026-12-15 | 2026-12-15 | | Vladimir Konev & Principal Python Framework Architect |
+| [AP-010](proposals/AP-010-data-types-cleanup.md) | Data Types Cleanup | v3.8 | Draft | 2026-12-15 | 2026-12-15 | | Vladimir Konev & Principal Python Framework Architect |
 
 ## Architecture Documents
 
