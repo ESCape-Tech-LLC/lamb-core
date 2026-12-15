@@ -85,14 +85,17 @@ All Lamb settings are configured in your Django `settings.py`.
 | `LAMB_EXECUTION_TIME_COLLECT_MARKERS` | Collect execution time markers | `False` | `True` |
 | `LAMB_EXECUTION_TIME_LOG_TOTAL_LEVEL` | Log level for total execution time | `logging.INFO` | `logging.DEBUG` |
 | `LAMB_EXECUTION_TIME_LOG_MARKERS_LEVEL` | Log level for markers | `None` | `logging.DEBUG` |
-| `LAMB_EXECUTION_TIME_STORE_RATES` | Rate limits for storage | `{}` | `{"default": 0.1}` |
-| `LAMB_EXECUTION_TIME_STORE` | Enable execution time tracking | `True` | `False` |
-| `LAMB_EXECUTION_TIME_SKIP_METHODS` | HTTP methods to skip tracking | `"OPTIONS"` | `"OPTIONS,HEAD"` |
-| `LAMB_EXECUTION_TIME_SKIP_URLS` | URL patterns to skip tracking | `[]` | `["/health", "/metrics"]` |
+| `LAMB_EXECUTION_TIME_STORE_RATES` | Percent-based storage rates (parsed, **not yet applied** to storage decisions) | `{}` | `{"default": 0.1}` |
+| `LAMB_EXECUTION_TIME_STORE` | Enable storing metrics in the database (sync and async alike) | `True` | `False` |
+| `LAMB_EXECUTION_TIME_SKIP_METHODS` | HTTP methods excluded from metric storage | `"OPTIONS"` | `"OPTIONS,HEAD"` |
+| `LAMB_EXECUTION_TIME_SKIP_URLS` | URL full names (`app_name:url_name`) excluded from total-time logging only (storage is not affected) | `[]` | `["api:health_check"]` |
 | `LAMB_EXECUTION_TIME_TIMESCALE` | Store metrics in TimescaleDB | `False` | `True` |
 | `LAMB_EXECUTION_TIME_TIMESCALE_CHUNK_INTERVAL` | TimescaleDB chunk interval | `"7 days"` | `"1 day"` |
 | `LAMB_EXECUTION_TIME_TIMESCALE_RETENTION_INTERVAL` | Data retention interval | `"180 days"` | `"30 days"` |
 | `LAMB_EXECUTION_TIME_TIMESCALE_COMPRESS_AFTER` | Compression interval | `"60 days"` | `"30 days"` |
+
+> **Note:** `LAMB_EXECUTION_TIME_*` settings are memoized at middleware initialization — runtime changes
+> require a process restart. Details: [Execution Time Tracking](../advanced/execution-time.md)
 
 ## Utility Settings
 

@@ -29,6 +29,9 @@
 
 **Bug Fixes:**
 
+- fix: `lamb.middleware.execution_time` - async DB writer no longer loses queue accounting on a batch write failure: `task_done()` is now called for every dequeued item in the error branch, so `queue.join()` no longer hangs when the DB degrades; the failed batch's metrics are still dropped (accepted behavior, no re-queue)
+- fix: `lamb.execution_time.model` - `LambExecutionTimeMarker` gets `__str__`: marker log lines (`LAMB_EXECUTION_TIME_LOG_MARKERS_LEVEL`) now print a readable `marker: N.NNNNNN sec. [P.PP%] (N.NNNNNN sec.)` summary instead of `<...object at 0x...>` (log-output only)
+- fix: `lamb.middleware.execution_time` - async path now respects `LAMB_EXECUTION_TIME_STORE` and `LAMB_EXECUTION_TIME_SKIP_METHODS` (previously ignored both and always enqueued metrics to the DB writer): with `STORE=False` or a skipped method no writer task is created and no rows land in `lamb_execution_time_metric` — aligns async with the sync path and documented settings semantics. **Consumer note:** async deployments with `STORE=False` or the default `SKIP_METHODS="OPTIONS"` will stop receiving these rows after upgrade (expected data discontinuity for dashboards/retention analytics on `lamb_execution_time_metric`).
 - fix: `lamb.types.device_info_type` - reading `DeviceInfo` from the DB now re-parses the stored `device_locale`: malformed values fall back to the configured default locale (graceful, symmetric with the request path) instead of staying a raw `str` — details: `docs/reference/types.md`
 - fix: `lamb.service.aws.s3engine` - Django `UploadedFile` uploads could be empty or truncated (upload cursor left at EOF)
 
@@ -38,6 +41,7 @@
 
 **Documentation:**
 
+- docs: `execution_time` - docs aligned with actual storage-gate behavior: storage gate (`LAMB_EXECUTION_TIME_STORE` + `LAMB_EXECUTION_TIME_SKIP_METHODS`) symmetric for sync/async paths, async writer caveats (queue/batches, loss on restart), `LAMB_EXECUTION_TIME_STORE_RATES` not yet applied to storage decisions, `LAMB_EXECUTION_TIME_SKIP_URLS` is logging-only, memoization/restart note — `docs/advanced/execution-time.md`, `docs/core/middleware.md`, `docs/reference/settings.md`
 - docs: `lamb.types`, `lamb.middleware.device_info` - Google-style docstrings on the public API (Args/Returns/Raises with exception-chain tracking)
 - docs: `services/s3` - document the refactored engine: upload body type matrix, error surface (404/500/502), memory-bound limitation
 - docs: `README.md` - completely rewritten (Database, Celery, Kafka, ASGI runners)

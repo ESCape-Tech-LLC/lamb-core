@@ -36,6 +36,10 @@ LAMB_EXECUTION_TIME_STORE_RATES = {
 }
 ```
 
+> **Note:** All `LAMB_EXECUTION_TIME_*` settings are memoized at middleware initialization — changing
+> them at runtime requires a process restart. `LAMB_EXECUTION_TIME_STORE_RATES` is parsed but **not yet
+> applied** to storage decisions (see [Known Limitations](#known-limitations)).
+
 ### Request Log Output
 
 Every request is automatically logged:
@@ -194,6 +198,24 @@ LAMB_EXECUTION_TIME_TIMESCALE_RETENTION_INTERVAL = "180 days"
 LAMB_EXECUTION_TIME_TIMESCALE_COMPRESS_AFTER = "60 days"
 ```
 
+### When Metrics Are Stored
+
+A request metric is stored only when **both** conditions hold:
+
+1. `LAMB_EXECUTION_TIME_STORE` is truthy;
+2. The request HTTP method is **not** in `LAMB_EXECUTION_TIME_SKIP_METHODS` (default: `"OPTIONS"`).
+
+This gate is symmetric across sync and async execution paths — both skip storage under the same
+conditions. Note that `LAMB_EXECUTION_TIME_SKIP_URLS` affects **logging only** (the total-time log
+line) and never disables storage.
+
+The storage path depends on the execution mode:
+
+| Mode | Storage behavior |
+|------|------------------|
+| Sync | Written inline within the request via `lamb_db_context(pooled=settings.LAMB_DB_CONTEXT_POOLED_METRICS)` (setting read per request) |
+| Async | Enqueued to a module-level background writer; flushed to the DB after the response (see [Async Background Worker](#async-background-worker)) |
+
 ### Stored Data
 
 Metrics are stored in `lamb_execution_time_metric` table:
@@ -237,23 +259,28 @@ slow_requests = await db_session.scalars(stmt).all()
 
 ## Async Background Worker
 
-When DB storage is enabled, metrics are stored via async background worker:
+In async mode, metrics are stored via a single module-level background writer per process:
 
 **Features:**
-- **Batching** — Collects up to 500 metrics per batch
-- **Async Queue** — Non-blocking queue for metrics
-- **Auto-restart** — Worker restarts on failure
+- **Queue** — One shared `asyncio.Queue`; metrics are enqueued non-blocking after the response
+- **Batching** — The worker collects up to 500 metrics per batch and commits them in one session
+- **Single connection** — The worker writes with `pooled=False` by design: a sole worker does not need a connection pool
+- **Auto-restart** — If the worker task has ended, the next stored metric restarts it
 - **Graceful shutdown** — Handles cancellation properly
+
+**Data-loss caveats:**
+- Metrics remaining in the queue when the process restarts are **lost** (they are not persisted before the flush)
+- If a batch write fails (e.g., the database is unavailable), the worker logs the error, pauses, and continues; the failed batch's metrics may be lost
 
 **Internal implementation (auto-managed):**
 ```python
 async def async_db_writer_worker():
     while True:
-        # Collect batch of up to 500 items
+        # Collect batch of up to 500 items from the queue
         batch = await collect_batch()
         
-        # Store in database
-        async with db_session:
+        # Store in database (single connection, no pool)
+        async with lamb_db_context(pooled=False) as db_session:
             db_session.add_all(batch)
             await db_session.commit()
 ```
@@ -355,9 +382,13 @@ Skip tracking for specific methods or URLs:
 
 ```python
 # settings.py
-LAMB_EXECUTION_TIME_SKIP_METHODS = "OPTIONS,HEAD"  # Skip OPTIONS and HEAD requests
-LAMB_EXECUTION_TIME_SKIP_URLS = ["/health", "/metrics", "/ping"]  # Skip health checks
+LAMB_EXECUTION_TIME_SKIP_METHODS = "OPTIONS,HEAD"  # Skip OPTIONS and HEAD requests (storage gate)
+LAMB_EXECUTION_TIME_SKIP_URLS = ["api:health_check", "api:metrics"]  # Skip logging for these URLs
 ```
+
+- `LAMB_EXECUTION_TIME_SKIP_METHODS` — excluded from **metric storage** (sync and async alike)
+- `LAMB_EXECUTION_TIME_SKIP_URLS` — matched against the URL full name (`app_name:url_name`) and
+  suppresses the **total-time log line only**; storage is not affected
 
 ---
 
@@ -409,6 +440,9 @@ LAMB_EXECUTION_TIME_STORE_RATES = {
 }
 ```
 
+> **Note:** `LAMB_EXECUTION_TIME_STORE_RATES` is not yet applied to storage decisions — reserved for
+> future sampling support (see [Known Limitations](#known-limitations)).
+
 ### 5. Use Context for Filtering
 
 ```python
@@ -450,13 +484,16 @@ LAMB_EXECUTION_TIME_LOG_MARKERS_LEVEL = logging.DEBUG
 
 ### Issue: Metrics not stored in database
 
-**Cause:** DB storage not enabled
+**Cause:** DB storage not enabled, or the request method is skipped
 
 **Solution:**
 ```python
 LAMB_EXECUTION_TIME_STORE = True
-LAMB_EXECUTION_TIME_STORE_RATES = {"default": 1.0}
+LAMB_EXECUTION_TIME_SKIP_METHODS = "OPTIONS"  # ensure the request method is not listed here
 ```
+
+Metrics are stored only when `LAMB_EXECUTION_TIME_STORE` is truthy and the method is not in
+`LAMB_EXECUTION_TIME_SKIP_METHODS` — see [When Metrics Are Stored](#when-metrics-are-stored).
 
 ---
 
@@ -464,13 +501,23 @@ LAMB_EXECUTION_TIME_STORE_RATES = {"default": 1.0}
 
 **Cause:** Storing 100% of requests
 
-**Solution:**
-```python
-LAMB_EXECUTION_TIME_STORE_RATES = {
-    ("api", "critical_endpoint"): 1.0,  # Store critical only
-    "default": 0.01,  # Store 1% of others
-}
-```
+**Solution:** Reduce the stored set — add high-volume methods to `LAMB_EXECUTION_TIME_SKIP_METHODS`
+or disable storage entirely (`LAMB_EXECUTION_TIME_STORE = False`). Note that
+`LAMB_EXECUTION_TIME_STORE_RATES` sampling is not yet applied to storage decisions (see
+[Known Limitations](#known-limitations)).
+
+---
+
+## Known Limitations
+
+- **`LAMB_EXECUTION_TIME_STORE_RATES` is not yet applied** — the setting is parsed but percent-based
+  sampling does not affect storage decisions yet; all non-skipped requests are stored when
+  `LAMB_EXECUTION_TIME_STORE` is enabled
+- **Async queue loss on restart** — metrics enqueued but not yet flushed are lost when the process restarts
+- **Batch loss on DB failure** — if a batch write fails, the worker pauses and retries; the failed
+  batch's metrics may be lost
+- **Settings memoization** — `LAMB_EXECUTION_TIME_*` settings are read at middleware initialization;
+  runtime changes require a process restart
 
 ---
 

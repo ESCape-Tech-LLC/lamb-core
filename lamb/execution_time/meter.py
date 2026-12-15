@@ -11,37 +11,80 @@ __all__ = ["ExecutionTimeMeter"]
 
 
 class ExecutionTimeMeter:
-    """
-    :type _markers: list[ExecutionTimeMeter.Marker]
-    :type start_time: float
-    :type context: Optional[list|tuple|set|dict]
+    """Collect timing markers for a single request execution.
+
+    Attributes:
+        _markers: List of appended `Marker` instances.
+        start_time: Unix timestamp captured at instantiation.
+        context: Optional arbitrary context payload (list/tuple/set/dict).
     """
 
     class Marker:
-        """
-        :type message: str
-        :type timestamp: float
+        """Single timing marker.
+
+        Attributes:
+            message: Marker label (may be None).
+            timestamp: Unix timestamp captured at creation.
         """
 
         def __init__(self, message=None):
+            """Create a marker stamped with the current time.
+
+            Args:
+                message: Optional marker label.
+
+            Raises:
+                Nothing.
+            """
             self.message = message
             self.timestamp = time.time()
 
     def __init__(self):
+        """Initialize an empty meter stamped with the current time.
+
+        Raises:
+            Nothing.
+        """
         self._markers = []
         self.start_time = time.time()
         self.context = None
 
     def append_marker(self, message: str | None = None):
-        """Appends new marker to measures series"""
+        """Append a new marker to the measures series.
+
+        Args:
+            message: Optional marker label.
+
+        Returns:
+            None.
+
+        Raises:
+            Nothing.
+        """
         self._markers.append(ExecutionTimeMeter.Marker(message))
 
     def get_total_time(self) -> float:
-        """Total elapsed time interval"""
+        """Total elapsed time between meter start and the last marker.
+
+        Returns:
+            Elapsed seconds (last marker timestamp minus start time).
+
+        Raises:
+            IndexError: if no markers have been appended yet.
+        """
         return self._markers[len(self._markers) - 1].timestamp - self.start_time
 
     def get_measurements(self) -> list[tuple[str, float, float, float]]:
-        """List of measured values - tuple (message, absolute, relative, percentage)"""
+        """List of measured values per marker.
+
+        Returns:
+            List of tuples (message, absolute, relative, percentage), where
+            absolute/relative are seconds from start / from the previous
+            marker, and percentage is the share of the total elapsed time.
+
+        Raises:
+            ZeroDivisionError: if the total elapsed time is zero.
+        """
 
         total_elapsed = self.get_total_time()
 
@@ -58,8 +101,14 @@ class ExecutionTimeMeter:
         return result
 
     def get_log_list(self) -> list[dict[str, Any]]:
-        """
-        :return: Returns measurements in list of dict format
+        """Return measurements as a list of dicts for log rendering.
+
+        Returns:
+            List of dicts with "title", "elapsed", "total", "share" keys.
+
+        Raises:
+            ZeroDivisionError: delegated from `get_measurements` if the total
+                elapsed time is zero.
         """
         measurements = self.get_measurements()
         result = [
@@ -69,6 +118,18 @@ class ExecutionTimeMeter:
         return result
 
     def get_log_messages(self, header: str | None = None):
+        """Render collected measurements as log message lines.
+
+        Args:
+            header: Optional header prefix; defaults to "Time measures: ".
+
+        Returns:
+            List of message lines (header, total time, per-marker lines).
+
+        Raises:
+            ZeroDivisionError: delegated from `get_measurements` if the total
+                elapsed time is zero.
+        """
         total_elapsed = self.get_total_time()
         measurements = self.get_measurements()
 
@@ -84,7 +145,17 @@ class ExecutionTimeMeter:
         return message_elements
 
     def log_marks(self, header: str | None = None):
-        """Log collected markers using standard logging module"""
+        """Log collected markers via the standard logging module.
+
+        Args:
+            header: Optional header prefix forwarded to `get_log_messages`.
+
+        Returns:
+            None.
+
+        Raises:
+            Nothing - all failures are suppressed (best-effort instrumentation).
+        """
         try:
             message_elements = self.get_log_messages(header)
             message = "\n".join(message_elements)

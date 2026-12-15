@@ -204,3 +204,35 @@ class DeviceReadSyncView(RestView):
         if metric.device_info is None:
             return {"device_info": None}
         return metric.device_info.response_encode()
+
+
+# Execution-time middleware e2e fixtures (see tests/e2e/middleware/
+# test_execution_time_chain.py): minimal ping endpoints - the metric row under
+# test is produced exclusively by LambExecutionTimeMiddleware storage, never
+# by the view itself. Async/sync pair with a 1:1 response contract.
+
+
+@a_rest_allowed_http_methods(["GET"])
+class ExecutionTimePingView(RestView):
+    """Minimal async endpoint for the execution-time middleware e2e chain tests.
+
+    Async canon: ``a_rest_allowed_http_methods`` + ``async def`` handler,
+    exercised through the ASGI test path (``AsyncClient``). Response is a
+    plain dict JSON-encoded by ``LambRestApiJsonMiddleware``.
+    Sync pair: ``ExecutionTimePingSyncView`` (1:1 response contract).
+    """
+
+    async def get(self, request: LambRequest, *args, **kwargs):
+        return {"ok": True}
+
+
+@rest_allowed_http_methods(["GET"])
+class ExecutionTimePingSyncView(RestView):
+    """Sync pair of ``ExecutionTimePingView`` - same response contract.
+
+    Sync canon: ``rest_allowed_http_methods`` + ``def`` handler, exercised
+    through the WSGI test path (``django.test.Client``).
+    """
+
+    def get(self, request: LambRequest, *args, **kwargs):
+        return {"ok": True}

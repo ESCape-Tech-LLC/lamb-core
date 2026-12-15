@@ -295,14 +295,24 @@ LAMB_EXECUTION_TIME_STORE_RATES = {
 }
 ```
 
+> **Storage gate:** metrics are stored only when `LAMB_EXECUTION_TIME_STORE` is truthy and the request
+> method is not in `LAMB_EXECUTION_TIME_SKIP_METHODS` (symmetric for sync and async paths).
+> `LAMB_EXECUTION_TIME_STORE_RATES` is not yet applied to storage decisions. `LAMB_EXECUTION_TIME_*`
+> settings are memoized at middleware initialization — runtime changes require a process restart.
+> Details: [Execution Time Tracking](../advanced/execution-time.md)
+
 **Async Background Worker:**
 
-In async mode, DB storage uses an efficient background worker with batch processing:
+In async mode, DB storage uses a single module-level background worker with batch processing:
 
-- **Batching:** Collects up to 500 metrics per batch
-- **Async Queue:** Non-blocking queue for metrics
-- **Auto-restart:** Worker restarts on failure
+- **Batching:** Collects up to 500 metrics per batch (single connection, `pooled=False` by design)
+- **Async Queue:** Non-blocking queue for metrics; metrics are flushed after the response
+- **Auto-restart:** If the worker task has ended, the next stored metric restarts it
 - **Graceful shutdown:** Handles cancellation properly
+
+> **Caveat:** Metrics left in the queue are lost on process restart; if a batch write fails, the
+> worker pauses and retries — the failed batch's metrics may be lost. Details:
+> [Execution Time Tracking — Async Background Worker](../advanced/execution-time.md#async-background-worker)
 
 ```python
 # Internal implementation (auto-managed)
@@ -311,8 +321,8 @@ async def async_db_writer_worker():
         # Collect batch of up to 500 items
         batch = await collect_batch()
         
-        # Store in database
-        async with db_session:
+        # Store in database (single connection, no pool)
+        async with lamb_db_context(pooled=False) as db_session:
             db_session.add_all(batch)
             await db_session.commit()
 ```
