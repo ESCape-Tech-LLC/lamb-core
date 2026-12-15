@@ -14,10 +14,10 @@ DeviceInfo is automatically populated from these headers:
 
 | Header | Field | Example |
 |--------|-------|---------|
-| `X-LAMB-DEVICE-FAMILY` | `family` | `iPhone`, `Android`, `Web` |
-| `X-LAMB-DEVICE-PLATFORM` | `platform` | `iOS`, `Android`, `Windows` |
-| `X-LAMB-DEVICE-OS-VERSION` | `os_version` | `17.0`, `14`, `10.0.19042` |
-| `X-LAMB-DEVICE-LOCALE` | `locale` | `en_US`, `ru_RU` |
+| `X-LAMB-DEVICE-FAMILY` | `device_family` | `iPhone`, `Android`, `Web` |
+| `X-LAMB-DEVICE-PLATFORM` | `device_platform` | `iOS`, `Android`, `Windows` |
+| `X-LAMB-DEVICE-OS-VERSION` | `device_os` | `17.0`, `14`, `10.0.19042` |
+| `X-LAMB-DEVICE-LOCALE` | `device_locale` | `en_US`, `ru_RU` |
 | `X-LAMB-APP-VERSION` | `app_version` | `2.1.0`, `1.0.45` |
 | `X-LAMB-APP-BUILD` | `app_build` | `42`, `105` |
 | `X-LAMB-APP-ID` | `app_id` | `com.example.app` |
@@ -26,10 +26,10 @@ DeviceInfo is automatically populated from these headers:
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `family` | `str | None` | Device family/type |
-| `platform` | `str | None` | Operating system |
-| `os_version` | `str | None` | OS version |
-| `locale` | `LambLocale | None` | Device locale (validated) |
+| `device_family` | `str | None` | Device family/type |
+| `device_platform` | `str | None` | Operating system |
+| `device_os` | `str | None` | OS version |
+| `device_locale` | `LambLocale | None` | Device locale (validated) |
 | `app_version` | `str | None` | Application version |
 | `app_build` | `int | None` | Application build number |
 | `app_id` | `str | None` | Application identifier |
@@ -50,16 +50,16 @@ class UserProfileView(RestView):
         # Access via request attribute (set by middleware)
         device_info = request.lamb_device_info
         
-        platform = device_info.platform  # "iOS"
-        locale = device_info.locale  # LambLocale object
+        platform = device_info.device_platform  # "ios"
+        locale = device_info.device_locale  # LambLocale object
         app_version = device_info.app_version  # "2.1.0"
         
         # Use for analytics, feature flags, etc.
-        if device_info.platform == "iOS":
+        if device_info.device_platform == "ios":
             # iOS-specific logic
             pass
         
-        return {"platform": platform, "locale": str(locale)}
+        return {"device_platform": platform, "device_locale": str(locale)}
 ```
 
 ### Manual Creation
@@ -68,15 +68,17 @@ class UserProfileView(RestView):
 from lamb.types import DeviceInfo
 
 device_info = DeviceInfo(
-    family="iPhone",
-    platform="iOS",
-    os_version="17.0",
-    locale="en_US",
+    device_family="iPhone",
+    device_platform="iOS",
+    device_os="17.0",
+    device_locale="en_US",
     app_version="2.1.0",
     app_build=42,
     app_id="com.example.app",
 )
 ```
+
+> **Note:** A string `device_locale` (e.g. `"en_US"`) is accepted — `DeviceInfo.__post_init__` re-parses it into a `LambLocale`. An invalid string, `None`, or an unsupported value type falls back to the configured default locale (`LAMB_DEVICE_DEFAULT_LOCALE`).
 
 ### GeoIP Integration
 
@@ -90,7 +92,15 @@ if device_info.geoip2_info:
     asn = device_info.geoip2_info.get("asn")
 ```
 
-> **See also:** [Middleware — LambDeviceInfoMiddleware](../core/middleware.md#lambdevicemiddlemiddleware)
+### Notes
+
+> **Note:** `device_locale` is always a usable `LambLocale` after `DeviceInfo` construction — normalization is symmetric across the request and database paths; missing, invalid, or unsupported values fall back to the configured default locale (parse failures are logged at ERROR level).
+
+> **Note:** Subclasses of `DeviceInfo` (including custom classes set via `LAMB_DEVICE_INFO_CLASS`) that override `__post_init__` must call `super().__post_init__()` — otherwise the normalization of the string `device_locale` (including restoration from the database) is silently lost.
+
+> **Note:** Reading `DeviceInfo` from the database re-parses the stored locale string into a `LambLocale`; a stored locale that is `NULL` or cannot be parsed falls back to the configured default locale (`LAMB_DEVICE_DEFAULT_LOCALE`) — consistent with the request path; previously the raw string was silently kept in the field. The asymmetry is intentional: the write path (`process_bind_param`) remains fail-fast, raising `ServerError` when the stored value is neither `None` nor a `DeviceInfo` instance, while the read path degrades gracefully to the default locale (validate-on-write, degrade-on-read).
+
+> **See also:** [Middleware — LambDeviceInfoMiddleware](../core/middleware.md#lambdeviceinfomiddleware)
 
 ---
 

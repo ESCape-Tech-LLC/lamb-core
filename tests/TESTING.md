@@ -26,6 +26,12 @@
 - Use `tests/conftest.py` for shared fixtures
 - Health-check services before test execution
 
+### E2E Tests
+- Located in `tests/e2e/` with subpackages mirroring the covered stack (`api/`, `middleware/`)
+- Qualification criterion: a single HTTP request travels the FULL middleware chain to a real dependency (PostgreSQL/S3) and back through response conversion - unlike integration tests (services/types against real dependencies WITHOUT the HTTP layer)
+- Marked with `@pytest.mark.e2e` at class level for selective runs: `pytest -m e2e` / `pytest -m "not e2e"`; path-based selection: `pytest tests/e2e`
+- Shared fixtures live in `tests/conftest.py`; fixture views in `tests/api/`
+
 ### Characterization Tests
 - Document existing behavior for refactoring safety
 - Preserve edge cases and quirks until explicitly changed

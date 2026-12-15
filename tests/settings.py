@@ -16,7 +16,7 @@ SECRET_KEY = "fake-key-for-testing"
 DEBUG = True
 ALLOWED_HOSTS = ["testserver"]
 
-# Upload-size threshold for the S3 e2e upload tests (tests/integration/api):
+# Upload-size threshold for the S3 e2e upload tests (tests/e2e/api):
 # Django's MemoryFileUploadHandler.handle_raw_input compares the WHOLE request
 # body (multipart overhead included) against this value, not the file size.
 # 512 bytes sits between the ~250-byte body of a 12-byte payload (stays in

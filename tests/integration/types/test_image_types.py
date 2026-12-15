@@ -1,5 +1,5 @@
 """
-Integration tests for lamb/types/image_type.py and lamb/types/device_info_type.py
+Integration tests for lamb/types/image_type.py
 Requires: PostgreSQL, MinIO (S3)
 """
 
@@ -10,7 +10,6 @@ import django
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.settings")
 django.setup()
 
-from lamb.types.device_info_type import DeviceInfo, DeviceInfoType
 from lamb.types.image_type import ImageSlice, ImageSlicesType, Mode
 
 
@@ -74,62 +73,3 @@ class TestImageSlicesTypeIntegration:
 
         assert slices_type.compare_values(slices1, slices2) is True
         assert slices_type.compare_values(slices1, slices3) is False
-
-
-class TestDeviceInfoTypeIntegration:
-    """Test DeviceInfoType with real PostgreSQL JSONB"""
-
-    def test_process_bind_param_none(self):
-        """Test process_bind_param with None"""
-        device_type = DeviceInfoType()
-
-        result = device_type.process_bind_param(None, dialect=None)
-
-        assert result is None
-
-    def test_process_bind_param_device_info(self):
-        """Test process_bind_param with DeviceInfo object"""
-        device_type = DeviceInfoType()
-        device_info = DeviceInfo(device_family="iPhone", device_platform="iOS")
-
-        # Use PostgreSQL dialect
-        dialect = type("obj", (object,), {"name": "postgresql"})()
-        result = device_type.process_bind_param(device_info, dialect=dialect)
-
-        # Should serialize to dict (PostgreSQL)
-        assert isinstance(result, dict)
-        assert result.get("device_family") == "iPhone"
-
-    def test_process_result_value_none(self):
-        """Test process_result_value with None"""
-        device_type = DeviceInfoType()
-
-        result = device_type.process_result_value(None, dialect=None)
-
-        assert result is None
-
-    def test_process_result_value_json_string(self):
-        """Test process_result_value with JSON string"""
-        device_type = DeviceInfoType()
-        json_str = '{"device_family": "iPhone", "device_platform": "iOS", "device_os": "iOS 17"}'
-
-        # Use non-PostgreSQL dialect to trigger JSON parsing
-        dialect = type("obj", (object,), {"name": "sqlite"})()
-        result = device_type.process_result_value(json_str, dialect=dialect)
-
-        # Should deserialize to DeviceInfo object
-        assert result is not None
-        assert isinstance(result, DeviceInfo)
-        assert result.device_family == "iPhone"
-
-    def test_compare_values(self):
-        """Test compare_values method"""
-        device_type = DeviceInfoType()
-
-        info1 = DeviceInfo(device_family="Chrome")
-        info2 = DeviceInfo(device_family="Chrome")
-        info3 = DeviceInfo(device_family="Firefox")
-
-        # Should compare serialized values
-        assert device_type.compare_values(info1, info2) is True
-        assert device_type.compare_values(info1, info3) is False
