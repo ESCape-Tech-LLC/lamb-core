@@ -82,6 +82,7 @@ urls.Homepage = "https://github.com/ESCape-Tech-LLC/lamb-core"
 #geoip2
 [dependency-groups]
 dev = [
+  "aiosqlite>=0.22.1",
   "coverage>=7.18.0",
   "faststream[confluent,kafka]>=0.7.9",
   "pre-commit>=4.7.0",
@@ -125,6 +126,7 @@ ini_options.addopts = [
 ]
 ini_options.markers = [
   "asyncio: Mark tests as async (pytest-asyncio)",
+  "e2e: End-to-end tests (full HTTP chain through the middleware stack)",
   "parametrize: Parametrize test functions",
   "performance: Performance benchmark tests (optional, for selective runs)",
   "skipif: Skip tests conditionally",

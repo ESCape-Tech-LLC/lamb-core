@@ -15,4 +15,10 @@ urlpatterns = [
     path("invalid_param/", views.InvalidParam, name="invalid_param"),
     path("unknown/", views.unknown, name="unknown"),
     path("upload/", views.Upload, name="upload"),
+    path("device_echo/", views.DeviceEchoView, name="device_echo"),
+    path("device_store/", views.DeviceStoreView, name="device_store"),
+    path("device_read/", views.DeviceReadView, name="device_read"),
+    path("device_echo_sync/", views.DeviceEchoSyncView, name="device_echo_sync"),
+    path("device_store_sync/", views.DeviceStoreSyncView, name="device_store_sync"),
+    path("device_read_sync/", views.DeviceReadSyncView, name="device_read_sync"),
 ]

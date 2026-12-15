@@ -10,11 +10,13 @@ No external services are required - only the Django middleware/URL stack.
 
 import json
 
+import pytest
 from django.test import Client, override_settings
 
 from lamb.exc import LambExceptionCodes
 
 
+@pytest.mark.e2e
 class TestErrorChainFullStack:
     """End-to-end exception-to-response mapping through the real middleware stack"""
 

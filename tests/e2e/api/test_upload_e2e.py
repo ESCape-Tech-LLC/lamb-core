@@ -75,6 +75,7 @@ def _verify_presigned_download(url: str, payload: bytes) -> None:
     assert hashlib.sha256(downloaded.content).hexdigest() == hashlib.sha256(payload).hexdigest()
 
 
+@pytest.mark.e2e
 class TestUploadE2E:
     """Full chain: HTTP → view → S3 → presigned download, both upload variants"""
 
