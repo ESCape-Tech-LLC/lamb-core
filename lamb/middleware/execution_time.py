@@ -293,10 +293,10 @@ class LambExecutionTimeMiddleware(LambMiddlewareMixin):
         return self._settings_should_store and request.method not in self._settings_skip_methods
 
     async def _a_metrics_store_db(self, request: LambRequest, metric: LambExecutionTimeMetric):
-        global async_db_writer_task
-
         if not self._should_store_metric(request):
             return
+
+        global async_db_writer_task
 
         if async_db_writer_task is None or async_db_writer_task.done():  # call on init/break
             async with async_db_writer_task_init_lock:
@@ -312,12 +312,14 @@ class LambExecutionTimeMiddleware(LambMiddlewareMixin):
         async_db_writer_queue.put_nowait(metric)
 
     def _metrics_store_db(self, request: LambRequest, metric: LambExecutionTimeMetric):
-        if self._should_store_metric(request):
-            try:
-                with lamb_db_context(pooled=settings.LAMB_DB_CONTEXT_POOLED_METRICS) as db_session:
-                    db_session.expire_on_commit = False
-                    db_session.add(metric)
-                    db_session.commit()
-                    logger.debug(f"<{self.__class__.__name__}> DB metrics store: [SYNC] SUCCESS")
-            except Exception as e:
-                logger.error(f"<{self.__class__.__name__}>. DB metrics store: [SYNC] FAILED {e=}")
+        if not self._should_store_metric(request):
+            return
+
+        try:
+            with lamb_db_context(pooled=settings.LAMB_DB_CONTEXT_POOLED_METRICS) as db_session:
+                db_session.expire_on_commit = False
+                db_session.add(metric)
+                db_session.commit()
+                logger.debug(f"<{self.__class__.__name__}> DB metrics store: [SYNC] SUCCESS")
+        except Exception as e:
+            logger.error(f"<{self.__class__.__name__}>. DB metrics store: [SYNC] FAILED {e=}")
