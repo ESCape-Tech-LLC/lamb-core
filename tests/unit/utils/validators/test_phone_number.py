@@ -287,7 +287,7 @@ class TestValidatePhoneNumber:
     # =========================================================================
 
     def test_validate_phone_number_se_international(self):
-        """Test Sweden number in international format"""
+        """Test Sweden number in international format (Stockholm)"""
         from sqlalchemy_utils import PhoneNumber
 
         # +46 8 123 456 (Stockholm)
@@ -296,16 +296,6 @@ class TestValidatePhoneNumber:
         assert isinstance(result, PhoneNumber)
         assert result.is_valid_number()
         assert result.country_code == 46
-
-    def test_validate_phone_number_se_stockholm(self):
-        """Test Stockholm number"""
-        from sqlalchemy_utils import PhoneNumber
-
-        # +46 8 123 456
-        result = validate_phone_number("+468123456")
-
-        assert isinstance(result, PhoneNumber)
-        assert result.is_valid_number()
 
     def test_validate_phone_number_se_mobile(self):
         """Test Sweden mobile number"""
@@ -318,10 +308,10 @@ class TestValidatePhoneNumber:
         assert result.is_valid_number()
 
     def test_validate_phone_number_se_formatted(self):
-        """Test Sweden number formatted"""
+        """Test Sweden number formatted with spaces"""
         from sqlalchemy_utils import PhoneNumber
 
-        # +46 (0)8 123 456
+        # +46 8 123 456
         result = validate_phone_number("+46 8 123 456")
 
         assert isinstance(result, PhoneNumber)
@@ -342,7 +332,7 @@ class TestValidatePhoneNumber:
     # =========================================================================
 
     def test_validate_phone_number_cn_international(self):
-        """Test China number in international format"""
+        """Test China number in international format (Beijing)"""
         from sqlalchemy_utils import PhoneNumber
 
         # +86 10 1234 5678 (Beijing)
@@ -351,16 +341,6 @@ class TestValidatePhoneNumber:
         assert isinstance(result, PhoneNumber)
         assert result.is_valid_number()
         assert result.country_code == 86
-
-    def test_validate_phone_number_cn_beijing(self):
-        """Test Beijing city number"""
-        from sqlalchemy_utils import PhoneNumber
-
-        # +86 10 1234 5678
-        result = validate_phone_number("+861012345678")
-
-        assert isinstance(result, PhoneNumber)
-        assert result.is_valid_number()
 
     def test_validate_phone_number_cn_shanghai(self):
         """Test Shanghai city number"""

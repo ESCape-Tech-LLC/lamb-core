@@ -2,7 +2,7 @@
 
 import pytest
 
-from lamb.exc import InvalidParamTypeError, InvalidParamValueError
+from lamb.exc import InvalidParamValueError
 from lamb.utils.validators import validate_ip_address
 
 
@@ -220,9 +220,9 @@ class TestValidateIPAddress:
             validate_ip_address("192.168.1.1:8080")
 
     def test_validate_ip_address_none(self):
-        """Test validate_ip_address with None"""
-        try:
-            result = validate_ip_address(None)
-            assert result is None
-        except InvalidParamValueError, InvalidParamTypeError:
-            pass  # Also acceptable to raise exception
+        """None is rejected: ipaddress.ip_address(None) raises ValueError -> InvalidParamValueError"""
+        with pytest.raises(InvalidParamValueError) as exc_info:
+            validate_ip_address(None)
+
+        assert exc_info.value.message == "Invalid ip address"
+        assert isinstance(exc_info.value.__cause__, ValueError)

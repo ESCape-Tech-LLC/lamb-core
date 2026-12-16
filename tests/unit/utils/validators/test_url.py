@@ -2,7 +2,7 @@
 
 import pytest
 
-from lamb.exc import InvalidParamTypeError, InvalidParamValueError
+from lamb.exc import InvalidParamValueError
 from lamb.utils.validators import validate_url
 
 
@@ -163,9 +163,11 @@ class TestValidateURL:
             validate_url("tel:+1234567890")
 
     def test_validate_url_none(self):
-        """Test validate_url with None"""
-        try:
-            result = validate_url(None)
-            assert result is None
-        except InvalidParamValueError, InvalidParamTypeError:
-            pass  # Also acceptable to raise exception
+        """None is rejected: django URLValidator fails non-str input -> InvalidParamValueError (cause: django ValidationError)"""
+        from django.core import exceptions as django_exc
+
+        with pytest.raises(InvalidParamValueError) as exc_info:
+            validate_url(None)
+
+        assert exc_info.value.message == "Invalid URL format"
+        assert isinstance(exc_info.value.__cause__, django_exc.ValidationError)

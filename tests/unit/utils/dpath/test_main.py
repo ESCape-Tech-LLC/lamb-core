@@ -18,12 +18,6 @@ class TestDpathValueKeyPathFormats:
         result = dpath_value(data, "key")
         assert result == "value"
 
-    def test_nested_key_path_with_list_format(self):
-        """Test nested key path using list format as nested string notation not supported by default engine"""
-        data = {"a": {"b": "value"}}
-        result = dpath_value(data, ["a", "b"])
-        assert result == "value"
-
     def test_list_key_path_simple(self):
         """Test simple list key path"""
         data = {"key": "value"}
@@ -367,28 +361,10 @@ class TestDpathValueErrorHandling:
         result = dpath_value(None, "key", default="default_value")
         assert result == "default_value"
 
-    def test_query_dict_with_multi_element_list_raises_error(self):
-        """Test that QueryDict with multi-element list key path raises InvalidBodyStructureError"""
-        from django.http.request import QueryDict
-
-        query_dict = QueryDict("key=value")
-        with pytest.raises(InvalidBodyStructureError):
-            dpath_value(query_dict, ["key", "subkey"])  # Multi-element list not supported
-
-    def test_environment_with_multi_element_list_raises_error(self):
-        """Test that environment with multi-element list key path raises ServerError"""
-        import os
-
-        with pytest.raises(ServerError):
-            dpath_value(os.environ, ["key", "subkey"])  # Multi-element list not supported
-
-    def test_xml_element_with_list_key_path_raises_error(self):
-        """Test that XML Element with list key path raises InvalidParamTypeError"""
-        from lxml import etree
-
-        root = etree.fromstring("<root><child>text</child></root>")
-        with pytest.raises(InvalidParamTypeError):
-            dpath_value(root, ["child"])  # List key path not supported for XML
+    # NOTE: the multi-element-list error tests for QueryDict / environment /
+    # XML Element used to live here too — they were exact duplicates of the
+    # tests in TestDpathValueImplQueryDict / TestDpathValueImplEnviron /
+    # TestDpathValueImplEtree and were removed in wave 2. See tests/TODO.md #18.
 
 
 class TestDpathValueEdgeCases:

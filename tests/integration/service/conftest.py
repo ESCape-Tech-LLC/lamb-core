@@ -141,83 +141,16 @@ def kafka_config_dict():
     """Kafka configuration dict for integration tests.
 
     Returns connection parameters for Kafka 3.9 on port 39092.
+
+    Note (2026-12-16, wave-2 dead-fixture cleanup): the `kafka_topic` twin that
+    used to live here was REMOVED — it referenced a non-existent docker-compose
+    service (`kafka` on internal port 9092; the real brokers are `kafka-1`/`kafka-2`
+    exposed on 39092/39093) and had zero consumers. See tests/TODO.md #18.
     """
     return {
         "bootstrap_servers": ["localhost:39092"],
         "security_protocol": "PLAINTEXT",
     }
-
-
-@pytest.fixture(scope="function")
-def kafka_topic(kafka_config_dict):
-    """Create and cleanup a test Kafka topic.
-
-    Creates 'test-topic' with 3 partitions before test,
-    deletes it after test.
-
-    Usage::
-
-        def test_with_topic(kafka_topic):
-            # kafka_topic is the topic name
-            producer.send(kafka_topic, {"key": "value"})
-    """
-    import subprocess
-
-    topic_name = "test-topic"
-
-    # Create topic
-    try:
-        subprocess.run(
-            [
-                "docker",
-                "compose",
-                "-f",
-                "docker-compose.test.yml",
-                "exec",
-                "-T",
-                "kafka",
-                "kafka-topics.sh",
-                "--bootstrap-server",
-                "localhost:9092",
-                "--create",
-                "--topic",
-                topic_name,
-                "--partitions",
-                "3",
-                "--replication-factor",
-                "1",
-            ],
-            capture_output=True,
-            timeout=10,
-        )
-    except subprocess.TimeoutExpired, FileNotFoundError:
-        pytest.skip("Kafka not available or docker not running")
-
-    yield topic_name
-
-    # Delete topic
-    try:
-        subprocess.run(
-            [
-                "docker",
-                "compose",
-                "-f",
-                "docker-compose.test.yml",
-                "exec",
-                "-T",
-                "kafka",
-                "kafka-topics.sh",
-                "--bootstrap-server",
-                "localhost:9092",
-                "--delete",
-                "--topic",
-                topic_name,
-            ],
-            capture_output=True,
-            timeout=10,
-        )
-    except subprocess.TimeoutExpired, FileNotFoundError:
-        pass  # Ignore cleanup errors
 
 
 # =============================================================================

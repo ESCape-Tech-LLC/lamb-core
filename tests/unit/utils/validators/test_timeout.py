@@ -21,9 +21,8 @@ class TestValidateTimeout:
             validate_timeout(-10)
 
     def test_validate_timeout_none(self):
-        """Test validate_timeout with None"""
-        try:
-            result = validate_timeout(None)
-            assert result is None
-        except InvalidParamValueError, InvalidParamTypeError:
-            pass  # Also acceptable to raise exception
+        """None is rejected: bound comparison 0.0 > None fails -> InvalidParamTypeError (via validate_range)"""
+        with pytest.raises(InvalidParamTypeError) as exc_info:
+            validate_timeout(None)
+
+        assert isinstance(exc_info.value.__cause__, TypeError)

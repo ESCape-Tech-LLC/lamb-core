@@ -26,12 +26,12 @@ class TestValidateLength:
             validate_length("hello world", max_length=5)
 
     def test_validate_length_none(self):
-        """Test validate_length with None"""
-        try:
-            result = validate_length(None, min_length=1)
-            assert result is None
-        except InvalidParamValueError, InvalidParamTypeError:
-            pass  # Also acceptable to raise exception
+        """None without allow_none: len(None) fails -> InvalidParamTypeError with reason 'type_mismatch'"""
+        with pytest.raises(InvalidParamTypeError) as exc_info:
+            validate_length(None, min_length=1)
+
+        assert exc_info.value.error_details == {"key": None, "reason": "type_mismatch"}
+        assert isinstance(exc_info.value.__cause__, TypeError)
 
     def test_validate_length_exact_min(self):
         """Test validate_length with exact min length"""

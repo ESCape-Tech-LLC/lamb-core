@@ -86,11 +86,16 @@ class TestS3EngineIntegration:
     TEST_PREFIX = "test_integration_"
 
     def test_s3_engine_connectivity(self, s3_engine):
-        """Test that S3Engine can connect to MinIO service"""
-        # This test simply verifies we can create the engine
-        # The actual connection is lazy-loaded
-        assert s3_engine is not None
-        assert s3_engine._config is not None
+        """Test that S3Engine can really talk to MinIO — live list_objects + head_bucket round-trips"""
+        # force the lazy client and hit the live service: listing the
+        # (initially empty) fixture bucket must succeed with a well-formed response
+        response = s3_engine._client.list_objects_v2(Bucket=s3_engine.bucket_name)
+        assert response["ResponseMetadata"]["HTTPStatusCode"] == 200
+        assert response.get("Contents", []) == []
+
+        # head_bucket confirms the bucket itself exists on the live service
+        head = s3_engine._client.head_bucket(Bucket=s3_engine.bucket_name)
+        assert head["ResponseMetadata"]["HTTPStatusCode"] == 200
 
     def test_put_and_get_object(self, s3_engine):
         """Test putting and getting an object from MinIO"""
@@ -188,31 +193,6 @@ class TestS3EngineIntegration:
         assert test_key in url
         # Should be a valid URL (basic check)
         assert url.startswith("http")
-
-    def test_normalize_path_edge_cases(self, s3_engine):
-        """Test normalize_path with edge cases"""
-        # These tests verify the normalize_path static method
-
-        # Normal path
-        assert s3_engine.normalize_path("normal/path.txt") == "normal/path.txt"
-
-        # Leading slash
-        assert s3_engine.normalize_path("/leading/slash.txt") == "leading/slash.txt"
-
-        # Trailing slash
-        assert s3_engine.normalize_path("trailing/slash.txt/") == "trailing/slash.txt"
-
-        # Both leading and trailing
-        assert s3_engine.normalize_path("/both/ends.txt/") == "both/ends.txt"
-
-        # Just filename
-        assert s3_engine.normalize_path("filename.txt") == "filename.txt"
-
-        # Root path
-        assert s3_engine.normalize_path("/") == ""
-
-        # Empty string
-        assert s3_engine.normalize_path("") == ""
 
     def test_bulk_put_objects_success(self, s3_engine):
         """Test bulk_put_objects uploads multiple files successfully"""
@@ -562,19 +542,23 @@ class TestAsyncS3EngineIntegration:
     TEST_PREFIX = "test_async_integration_"
 
     async def test_async_s3_engine_context_manager(self, s3_config, s3_bucket):
-        """Test AsyncS3Engine async context manager"""
+        """Test AsyncS3Engine async context manager — real enter (managed client), real I/O, real exit (teardown)"""
         # s3_bucket ensures bucket exists
-        async with AsyncS3Engine(config=s3_config) as engine:
-            assert engine is not None
-            # The client would be created lazily in a real scenario
+        engine = AsyncS3Engine(config=s3_config)
 
-    async def test_construct_async_creator_exists(self, s3_config, s3_bucket):
-        """Test that construct_async_creator method exists and is callable"""
-        # s3_bucket ensures bucket exists
-        # This is a basic test to ensure the method exists
-        # More thorough testing would require complex async mocking
-        creator = AsyncS3Engine.construct_async_creator(s3_config)
-        assert creator is not None
+        async with engine as entered:
+            # enter created a managed aioboto3 client and returns the engine itself
+            assert entered is engine
+            assert engine._managed_client is not None
+
+            # real round-trip through the managed client
+            key = "cm/lifecycle_test.txt"
+            await engine.put_object(path=key, body=b"CM lifecycle data", file_type="text/plain")
+            assert await engine.get_object(key) == b"CM lifecycle data"
+            await engine.delete_object(key)
+
+        # exit tore down the managed client
+        assert engine._managed_client is None
 
     async def test_async_bulk_put_objects_success(self, s3_config, s3_bucket):
         """Test async bulk_put_objects uploads multiple files successfully"""

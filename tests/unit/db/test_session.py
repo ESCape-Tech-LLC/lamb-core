@@ -71,12 +71,16 @@ class TestDbSession:
         assert result == mock_engine
         _engines_registry.clear()
 
-    def test_get_engine_new(self):
+    # NOTE (wave 2): test_engine_creation_parameters was a near-clone of
+    # test_get_engine_new (same scenario, pool_size 5 vs 10) — merged into the
+    # parametrized test below. See tests/TODO.md Recently Fixed #18.
+    @pytest.mark.parametrize("pool_size", [5, 10])
+    def test_get_engine_new(self, pool_size):
         """Test get_engine creates new engine with proper parameters"""
         with patch("lamb.db.session._configs_registry") as mock_configs_registry:
             mock_config = Mock()
             mock_config.connection_string_.return_value = "postgresql://user:pass@localhost/testdb"
-            mock_config.engine_options_.return_value = {"pool_size": 10}
+            mock_config.engine_options_.return_value = {"pool_size": pool_size}
             mock_configs_registry.__getitem__.return_value = mock_config
             mock_configs_registry.__contains__.return_value = True
 
@@ -88,7 +92,9 @@ class TestDbSession:
 
                 assert result == mock_engine
                 # Check that create_engine was called with correct parameters
-                mock_create_engine.assert_called_once_with(url="postgresql://user:pass@localhost/testdb", pool_size=10)
+                mock_create_engine.assert_called_once_with(
+                    url="postgresql://user:pass@localhost/testdb", pool_size=pool_size
+                )
                 assert _engines_registry[("default", True, True)] == mock_engine
                 _engines_registry.clear()
 
@@ -102,24 +108,3 @@ class TestDbSession:
 
             with pytest.raises(ServerError, match="Database session constructor failed"):
                 get_engine("nonexistent", pooled=True, sync=True)
-
-    def test_engine_creation_parameters(self):
-        """Test that engines are created with correct parameters for different scenarios"""
-        # Reset registry
-        _engines_registry.clear()
-
-        with patch("lamb.db.session._configs_registry") as mock_configs_registry:
-            mock_config = Mock()
-            mock_config.connection_string_.return_value = "postgresql://user:pass@localhost/testdb"
-            mock_config.engine_options_.return_value = {"pool_size": 5}
-            mock_configs_registry.__getitem__.return_value = mock_config
-            mock_configs_registry.__contains__.return_value = True
-
-            with patch("lamb.db.session.create_engine") as mock_create_engine:
-                mock_engine = Mock()
-                mock_create_engine.return_value = mock_engine
-
-                get_engine("default", pooled=True, sync=True)
-
-                # Verify create_engine was called with correct parameters
-                mock_create_engine.assert_called_once_with(url="postgresql://user:pass@localhost/testdb", pool_size=5)

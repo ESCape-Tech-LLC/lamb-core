@@ -2,7 +2,7 @@
 
 import pytest
 
-from lamb.exc import InvalidParamTypeError, InvalidParamValueError
+from lamb.exc import InvalidParamValueError
 from lamb.utils.validators import validate_email
 
 
@@ -138,9 +138,11 @@ class TestValidateEmail:
             validate_email("test\\user@example.com")
 
     def test_validate_email_none(self):
-        """Test validate_email with None"""
-        try:
-            result = validate_email(None)
-            assert result is None
-        except InvalidParamValueError, InvalidParamTypeError:
-            pass  # Also acceptable to raise exception
+        """None is rejected: django EmailValidator fails empty input -> InvalidParamValueError (cause: django ValidationError)"""
+        from django.core import exceptions as django_exc
+
+        with pytest.raises(InvalidParamValueError) as exc_info:
+            validate_email(None)
+
+        assert exc_info.value.message == "Invalid email format"
+        assert isinstance(exc_info.value.__cause__, django_exc.ValidationError)

@@ -19,7 +19,6 @@ import time
 import pytest
 from django.conf import settings
 
-from lamb.service.redis.cache import json_cached
 from lamb.service.redis.config import Mode, RedisConfig
 from lamb.service.redis.pool import _redis_pool_registry, get_redis_async, get_redis_sync
 
@@ -539,7 +538,9 @@ class TestValkeyJSONExtensionPerformance:
         finally:
             client.close()
 
-    @pytest.mark.skipif(condition=False, reason="Valkey JSON module not available")
+    # NOTE: dead `@pytest.mark.skipif(condition=False, ...)` marker removed in
+    # wave 2 — the runtime `json_available` guard below is the real gate.
+    # See tests/TODO.md Recently Fixed #18.
     @pytest.mark.parametrize("iterations", [50, 500, 2000])
     def test_performance_valkey_json_set_get(self, iterations):
         """Performance test for Valkey JSON.SET/JSON.GET operations"""
@@ -567,7 +568,10 @@ class TestValkeyJSONExtensionPerformance:
         client.close()
         assert elapsed > 0
 
-    @pytest.mark.skipif(False, reason="Valkey JSON module not available")
+    # NOTE: dead `@pytest.mark.skipif(False, ...)` marker removed in wave 2 —
+    # the runtime `json_available` guard below is the real gate. The test body
+    # itself (logging-only comparison_summary) stays deferred per stakeholder.
+    # See tests/TODO.md Recently Fixed #18.
     def test_performance_json_comparison_summary(self):
         """Compare Valkey JSON vs application-level JSON serialization"""
         if not self.json_available:

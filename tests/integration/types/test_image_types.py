@@ -16,21 +16,29 @@ from lamb.types.image_type import ImageSlice, ImageSlicesType, Mode
 class TestImageSliceIntegration:
     """Test ImageSlice with real S3 configuration"""
 
-    def test_image_slice_presigned_url(self):
-        """Test ImageSlice with presigned URL generation"""
-        # Note: presigned URLs are generated in response_encode() when S3 is configured
+    def test_image_slice_response_encode_passthrough_without_s3_engine(self):
+        """response_encode returns a full asdict passthrough when the upload engine is not S3.
+
+        The presign branch requires "ImageUploadServiceAmazonS3" in
+        settings.LAMB_IMAGE_UPLOAD_ENGINE (and a LAMB_AWS_BUCKET_URL); the test
+        settings keep the framework default Disk engine, so the url must stay
+        untouched and every dataclass field must appear in the result.
+        """
         slice_obj = ImageSlice(
             title="test", mode=Mode.Resize, url="http://example.com/image.jpg", width=100, height=200
         )
 
-        assert slice_obj.url == "http://example.com/image.jpg"
-
-        # response_encode should return dict with all fields
         result = slice_obj.response_encode()
-        assert isinstance(result, dict)
-        assert "title" in result
-        assert "url" in result
-        assert result["title"] == "test"
+
+        assert result == {
+            "title": "test",
+            "mode": Mode.Resize,
+            "url": "http://example.com/image.jpg",
+            "width": 100,
+            "height": 200,
+        }
+        # no mutation of the source slice
+        assert slice_obj.url == "http://example.com/image.jpg"
 
 
 class TestImageSlicesTypeIntegration:

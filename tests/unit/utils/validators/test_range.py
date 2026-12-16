@@ -26,12 +26,11 @@ class TestValidateRange:
             validate_range(150, max_value=100)
 
     def test_validate_range_none(self):
-        """Test validate_range with None"""
-        try:
-            result = validate_range(None, min_value=0)
-            assert result is None
-        except InvalidParamValueError, InvalidParamTypeError:
-            pass  # Also acceptable to raise exception
+        """None with a min bound is rejected: `0 > None` comparison fails -> InvalidParamTypeError"""
+        with pytest.raises(InvalidParamTypeError) as exc_info:
+            validate_range(None, min_value=0)
+
+        assert isinstance(exc_info.value.__cause__, TypeError)
 
     def test_validate_range_exact_min(self):
         """Test validate_range with exact min value"""

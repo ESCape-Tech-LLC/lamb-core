@@ -55,7 +55,20 @@ class TestRestDecorators:
 
     @pytest.mark.asyncio
     async def test_a_rest_allowed_http_methods_get(self):
-        """Test that async GET method is allowed"""
+        """GET is allowed for a plain async function view — pins the decorator's real double-await contract.
+
+        The non-RestView branch (lamb/rest/decorators.py:76) returns
+        ``wrapped_object(request)`` WITHOUT awaiting it, so one await of the
+        decorated view yields the inner coroutine and only the second await
+        produces the view's return value. The old test accepted both shapes via
+        an ``if iscoroutine`` branch; now the exact contract is pinned. Every
+        real usage in the framework applies the decorator to a RestView
+        subclass, which takes the properly-awaited branch (decorators.py:74);
+        the latent un-awaited-coroutine return for plain async functions is
+        noted in tests/TODO.md (observation, not a failing test).
+        """
+        import asyncio
+
         mock_request = Mock()
         mock_request.method = "GET"
         mock_request.path_info = "/test"
@@ -71,19 +84,17 @@ class TestRestDecorators:
             "lamb.rest.decorators.issubclass",
             side_effect=lambda obj, cls: False if cls == RestView else issubclass(obj, cls),
         ):
-            # The decorator should return a coroutine that we need to await
+            # The decorator returns a coroutine we must await
             coro = decorated_view(mock_request)
-            # Check that we got a coroutine back
-            import asyncio
-
             assert asyncio.iscoroutine(coro)
-            # Await the coroutine to get the actual result
+
+            # First await runs `inner`; the non-RestView branch hands back the
+            # view's coroutine un-awaited (decorators.py:76)
             actual_result = await coro
-            # Since the decorator doesn't properly await the function, we need to await the result again
-            if asyncio.iscoroutine(actual_result):
-                final_result = await actual_result
-            else:
-                final_result = actual_result
+            assert asyncio.iscoroutine(actual_result)
+
+            # Second await produces the view's actual return value
+            final_result = await actual_result
             assert final_result == "OK"
 
     def test_a_rest_allowed_http_methods_post_not_allowed(self):

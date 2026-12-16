@@ -4,10 +4,13 @@ Covers: JSONType SQLAlchemy type for JSON storage
 """
 
 import json
+from typing import Any
 from unittest.mock import Mock
 
 import pytest
+import sqlalchemy as sa
 
+from lamb.json import JsonEncoder
 from lamb.types.json_type import JSONType
 
 
@@ -22,19 +25,21 @@ class TestJSONTypeBasic:
     """Test basic JSONType functionality"""
 
     def test_type_creation(self):
-        """Test creating JSONType instance"""
+        """Test creating JSONType instance — impl/python_type and encoder default"""
         json_type = JSONType()
-        
-        assert json_type is not None
-        assert hasattr(json_type, 'impl')
+
+        # VARCHAR fallback storage type, Any python type, default JsonEncoder
+        assert isinstance(json_type.impl, sa.VARCHAR)
+        assert json_type.python_type is Any
+        assert json_type._encoder_class is JsonEncoder
 
     def test_process_bind_param_none(self):
         """Test process_bind_param with None"""
         json_type = JSONType()
         dialect = _create_mock_dialect()
-        
+
         result = json_type.process_bind_param(None, dialect)
-        
+
         assert result is None
 
     def test_process_bind_param_dict(self):
@@ -42,9 +47,9 @@ class TestJSONTypeBasic:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         data = {"key": "value", "number": 42}
-        
+
         result = json_type.process_bind_param(data, dialect)
-        
+
         # Should serialize to JSON string
         assert isinstance(result, str)
         parsed = json.loads(result)
@@ -55,9 +60,9 @@ class TestJSONTypeBasic:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         data = [1, 2, 3, "test"]
-        
+
         result = json_type.process_bind_param(data, dialect)
-        
+
         assert isinstance(result, str)
         parsed = json.loads(result)
         assert parsed == data
@@ -67,32 +72,24 @@ class TestJSONTypeBasic:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         data = {
-            "user": {
-                "name": "John",
-                "addresses": [
-                    {"city": "NYC", "zip": "10001"},
-                    {"city": "LA", "zip": "90001"}
-                ]
-            }
+            "user": {"name": "John", "addresses": [{"city": "NYC", "zip": "10001"}, {"city": "LA", "zip": "90001"}]}
         }
-        
+
         result = json_type.process_bind_param(data, dialect)
-        
+
         assert isinstance(result, str)
         parsed = json.loads(result)
         assert parsed == data
-
-
 
     def test_process_bind_param_invalid_type(self):
         """Test process_bind_param with non-serializable type"""
         json_type = JSONType()
         dialect = _create_mock_dialect()
-        
+
         # Functions are not JSON serializable
         def func():
             pass
-        
+
         with pytest.raises(Exception):  # ServerError
             json_type.process_bind_param(func, dialect)
 
@@ -104,9 +101,9 @@ class TestJSONTypeResultValue:
         """Test process_result_value with None"""
         json_type = JSONType()
         dialect = _create_mock_dialect()
-        
+
         result = json_type.process_result_value(None, dialect)
-        
+
         assert result is None
 
     def test_process_result_value_json_string(self):
@@ -114,9 +111,9 @@ class TestJSONTypeResultValue:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         json_string = '{"key": "value", "number": 42}'
-        
+
         result = json_type.process_result_value(json_string, dialect)
-        
+
         assert isinstance(result, dict)
         assert result == {"key": "value", "number": 42}
 
@@ -125,9 +122,9 @@ class TestJSONTypeResultValue:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         json_string = '[1, 2, 3, "test"]'
-        
+
         result = json_type.process_result_value(json_string, dialect)
-        
+
         assert isinstance(result, list)
         assert result == [1, 2, 3, "test"]
 
@@ -136,9 +133,9 @@ class TestJSONTypeResultValue:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         json_string = '{"user": {"name": "John", "age": 30}}'
-        
+
         result = json_type.process_result_value(json_string, dialect)
-        
+
         assert isinstance(result, dict)
         assert result["user"]["name"] == "John"
         assert result["user"]["age"] == 30
@@ -148,7 +145,7 @@ class TestJSONTypeResultValue:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         invalid_json = '{"key": value}'  # Missing quotes
-        
+
         with pytest.raises((json.JSONDecodeError, ValueError)):
             json_type.process_result_value(invalid_json, dialect)
 
@@ -161,9 +158,9 @@ class TestJSONTypeDialects:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         data = {"key": "value"}
-        
+
         result = json_type.process_literal_param(data, dialect)
-        
+
         # Should return SQL literal representation
         assert isinstance(result, str)
         assert "key" in result
@@ -172,11 +169,11 @@ class TestJSONTypeDialects:
     def test_compare_values(self):
         """Test compare_values method"""
         json_type = JSONType()
-        
+
         value1 = {"key": "value"}
         value2 = {"key": "value"}
         value3 = {"key": "different"}
-        
+
         # Should compare serialized values
         assert json_type.compare_values(value1, value2) is True
         assert json_type.compare_values(value1, value3) is False
@@ -189,11 +186,11 @@ class TestJSONTypeEdgeCases:
         """Test with empty dictionary"""
         json_type = JSONType()
         dialect = _create_mock_dialect()
-        
+
         result = json_type.process_bind_param({}, dialect)
         assert isinstance(result, str)
         assert result == "{}"
-        
+
         back = json_type.process_result_value(result, dialect)
         assert back == {}
 
@@ -201,11 +198,11 @@ class TestJSONTypeEdgeCases:
         """Test with empty list"""
         json_type = JSONType()
         dialect = _create_mock_dialect()
-        
+
         result = json_type.process_bind_param([], dialect)
         assert isinstance(result, str)
         assert result == "[]"
-        
+
         back = json_type.process_result_value(result, dialect)
         assert back == []
 
@@ -214,10 +211,10 @@ class TestJSONTypeEdgeCases:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         data = {"message": "Привет мир", "emoji": "🚀"}
-        
+
         result = json_type.process_bind_param(data, dialect)
         assert isinstance(result, str)
-        
+
         back = json_type.process_result_value(result, dialect)
         assert back["message"] == "Привет мир"
         assert back["emoji"] == "🚀"
@@ -226,11 +223,11 @@ class TestJSONTypeEdgeCases:
         """Test with special characters"""
         json_type = JSONType()
         dialect = _create_mock_dialect()
-        data = {"html": "<script>alert('xss')</script>", "quotes": "\"quoted\""}
-        
+        data = {"html": "<script>alert('xss')</script>", "quotes": '"quoted"'}
+
         result = json_type.process_bind_param(data, dialect)
         back = json_type.process_result_value(result, dialect)
-        
+
         assert back["html"] == "<script>alert('xss')</script>"
         assert back["quotes"] == '"quoted"'
 
@@ -239,10 +236,10 @@ class TestJSONTypeEdgeCases:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         data = {"key": None, "nested": {"value": None}}
-        
+
         result = json_type.process_bind_param(data, dialect)
         back = json_type.process_result_value(result, dialect)
-        
+
         assert back["key"] is None
         assert back["nested"]["value"] is None
 
@@ -251,10 +248,10 @@ class TestJSONTypeEdgeCases:
         json_type = JSONType()
         dialect = _create_mock_dialect()
         data = {"true_val": True, "false_val": False}
-        
+
         result = json_type.process_bind_param(data, dialect)
         back = json_type.process_result_value(result, dialect)
-        
+
         assert back["true_val"] is True
         assert back["false_val"] is False
 
@@ -262,17 +259,11 @@ class TestJSONTypeEdgeCases:
         """Test with various numeric values"""
         json_type = JSONType()
         dialect = _create_mock_dialect()
-        data = {
-            "int": 42,
-            "negative": -100,
-            "float": 3.14159,
-            "zero": 0,
-            "large": 9999999999
-        }
-        
+        data = {"int": 42, "negative": -100, "float": 3.14159, "zero": 0, "large": 9999999999}
+
         result = json_type.process_bind_param(data, dialect)
         back = json_type.process_result_value(result, dialect)
-        
+
         assert back["int"] == 42
         assert back["negative"] == -100
         assert abs(back["float"] - 3.14159) < 0.0001
@@ -288,11 +279,11 @@ class TestJSONTypePostgreSQL:
         # This test verifies the type can be used with PostgreSQL
         json_type = JSONType()
         dialect = _create_mock_dialect("postgresql")
-        
+
         # Should handle PostgreSQL dialect
         data = {"postgresql": "jsonb"}
         result = json_type.process_bind_param(data, dialect)
-        
+
         # PostgreSQL returns value as-is (not serialized)
         assert result == data
         back = json_type.process_result_value(result, dialect)

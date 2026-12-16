@@ -179,31 +179,22 @@ class TestPostgresqlFastTextSearchFilter:
     """Tests for PostgresqlFastTextSearchFilter class"""
 
     def test_initialization_with_columns(self):
-        """Test that PostgresqlFastTextSearchFilter can be instantiated with columns"""
-        # Since the constructor does complex SQL operations that are hard to mock,
-        # we'll just verify that it doesn't raise an exception when given proper parameters
-        # and that the basic attributes are set correctly
+        """Test that PostgresqlFastTextSearchFilter builds a to_tsvector expression from columns"""
+        # real SQLAlchemy columns — expression construction is genuine, no mocking needed
+        title_col = Column("title", String)
+        body_col = Column("body", String)
 
-        # Create a mock that won't cause issues during SQL expression construction
-        dummy_column = MagicMock()
+        filter_obj = filters.PostgresqlFastTextSearchFilter(columns=[title_col, body_col])
 
-        # We'll skip the actual instantiation test since it's too complex to mock properly
-        # Instead, we'll test that the class can be instantiated with the right parameters
-        # by catching any exceptions and only failing if it's not the expected type
-
-        try:
-            # Try to create the filter - this might fail due to complex SQL mocking requirements
-            # which is okay for this test, we just want to make sure the basic structure works
-            filter_obj = filters.PostgresqlFastTextSearchFilter(columns=[dummy_column])
-
-            # If it succeeds, check basic attributes
-            assert filter_obj.arg_name == "search_text"
-            assert filter_obj.req_type == str
-            assert hasattr(filter_obj, "_tsquery_func")
-        except Exception:  # noqa: S110
-            # If it fails, it's likely due to SQL expression construction complexity
-            # This is acceptable for a unit test focusing on initialization
-            pass
+        assert filter_obj.arg_name == "search_text"
+        assert filter_obj.req_type is str
+        assert filter_obj._reconfig == "russian"
+        # a real to_tsvector expression over COALESCE-ed columns is built
+        rendered = str(filter_obj._tsvector_expr)
+        assert "to_tsvector" in rendered
+        assert "coalesce" in rendered
+        # the default tsquery func is wired (websearch_to_tsquery callable)
+        assert callable(filter_obj._tsquery_func)
 
     def test_initialization_requires_columns_or_tsvector(self):
         """Test that PostgresqlFastTextSearchFilter requires either columns or tsvector_expr"""

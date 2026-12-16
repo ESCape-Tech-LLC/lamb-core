@@ -53,6 +53,12 @@ class TestS3EngineBase:
         # Nested folders
         assert S3EngineBase.normalize_path("/a/b/c/file.txt/") == "a/b/c/file.txt"
 
+        # Root path collapses to an empty key
+        assert S3EngineBase.normalize_path("/") == ""
+
+        # Empty string stays empty
+        assert S3EngineBase.normalize_path("") == ""
+
     def test_bucket_name_property(self):
         """Test bucket_name property"""
         config = S3BucketConfig(bucket_name="test-bucket")

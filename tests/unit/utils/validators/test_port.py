@@ -26,9 +26,9 @@ class TestValidatePort:
             validate_port(70000)
 
     def test_validate_port_none(self):
-        """Test validate_port with None"""
-        try:
-            result = validate_port(None)
-            assert result is None
-        except InvalidParamValueError, InvalidParamTypeError:
-            pass  # Also acceptable to raise exception
+        """None is rejected: int(None) fails -> InvalidParamTypeError (via validate_positive_int)"""
+        with pytest.raises(InvalidParamTypeError) as exc_info:
+            validate_port(None)
+
+        assert exc_info.value.message == "Invalid value for int casting"
+        assert isinstance(exc_info.value.__cause__, TypeError)

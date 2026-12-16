@@ -1,26 +1,7 @@
 """
-Local pytest fixtures for Kafka service tests.
+Local pytest fixtures for Kafka service tests — EMPTY (both fixtures removed 2026-12-16, wave-2 dead-fixture cleanup).
+
+`kafka_test_config` and `kafka_bootstrap_servers` had zero consumers in tests/unit/service/kafka/
+(the integration test test_integration_config.py defines its own class-scoped `kafka_test_config`).
+File kept as a tombstone; safe to `git rm`. See tests/TODO.md Recently Fixed #18.
 """
-
-import os
-
-import pytest
-
-from lamb.service.kafka.config import KafkaConfig
-
-
-@pytest.fixture(scope="session")
-def kafka_test_config():
-    """Fixture providing KafkaConfig for testing with test environment settings."""
-    config = KafkaConfig(
-        bootstrap_servers=os.environ.get("TEST_KAFKA_BOOTSTRAP_SERVERS", "localhost:39092,localhost:39093").split(","),
-        security_protocol=os.environ.get("TEST_KAFKA_SECURITY_PROTOCOL", "PLAINTEXT"),
-    )
-    return config
-
-
-@pytest.fixture(scope="session")
-def kafka_bootstrap_servers():
-    """Fixture providing Kafka bootstrap servers for testing."""
-    servers = os.environ.get("TEST_KAFKA_BOOTSTRAP_SERVERS", "localhost:39092,localhost:39093").split(",")
-    return [server.strip() for server in servers]

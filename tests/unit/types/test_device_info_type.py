@@ -8,7 +8,9 @@ import logging
 from unittest.mock import Mock
 
 import pytest
+import sqlalchemy as sa
 
+from lamb.json.encoder import JsonEncoder
 from lamb.types.device_info_type import _DEFAULT_LOCALE, DeviceInfo, DeviceInfoType
 from lamb.types.locale_type import LambLocale
 
@@ -17,16 +19,17 @@ class TestDeviceInfoCreation:
     """Test DeviceInfo dataclass creation"""
 
     def test_device_info_minimal(self):
-        """Test creating DeviceInfo with minimal fields"""
+        """Test creating DeviceInfo with minimal fields — defaults are None, locale normalizes to default"""
         device_info = DeviceInfo()
 
-        assert device_info is not None
-        assert hasattr(device_info, "device_family")
-        assert hasattr(device_info, "device_platform")
-        assert hasattr(device_info, "device_os")
-        assert hasattr(device_info, "device_locale")
-        assert hasattr(device_info, "ip_address")
-        assert hasattr(device_info, "geoip2_info")
+        assert device_info.device_family is None
+        assert device_info.device_platform is None
+        assert device_info.device_os is None
+        # Contract A: device_locale is ALWAYS a usable LambLocale — even default construction
+        assert isinstance(device_info.device_locale, LambLocale)
+        assert device_info.device_locale == _DEFAULT_LOCALE
+        assert device_info.ip_address is None
+        assert device_info.geoip2_info is None
 
     def test_device_info_with_device_family(self):
         """Test creating DeviceInfo with device family"""
@@ -73,15 +76,20 @@ class TestDeviceInfoParseRequest:
     """Test DeviceInfo.parse_request method"""
 
     def test_parse_request_with_user_agent(self):
-        """Test parsing request with User-Agent header"""
+        """Test parsing request with User-Agent header — UA is NOT a device-info header source"""
         mock_request = Mock()
         mock_request.META = {"HTTP_USER_AGENT": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120.0"}
 
         result = DeviceInfo.parse_request(mock_request)
 
-        assert result is not None
         assert isinstance(result, dict)
-        assert "device_family" in result or "device_platform" in result
+        # only the configured X-Lamb-* headers feed device fields — none present here
+        assert result["device_family"] is None
+        assert result["device_platform"] is None
+        assert result["device_os"] is None
+        # locale is always normalized to a usable LambLocale (default when header is absent)
+        assert isinstance(result["device_locale"], LambLocale)
+        assert result["device_locale"] == _DEFAULT_LOCALE
 
     def test_parse_request_with_ip(self):
         """Test parsing request with IP address"""
@@ -139,13 +147,19 @@ class TestDeviceInfoResponseEncode:
         assert "device_os" in result
 
     def test_response_encode_with_request(self):
-        """Test response_encode with request parameter"""
+        """Test response_encode with request parameter — locale encoded as string, private fields hidden"""
         mock_request = Mock()
 
         device_info = DeviceInfo(device_family="Android")
         result = device_info.response_encode(request=mock_request)
 
-        assert isinstance(result, dict)
+        # the request kwarg is threaded through to to_json/locale encoding (LambLocale ignores it)
+        assert result["device_family"] == "Android"
+        assert isinstance(result["device_locale"], str)
+        # response_encode hides the private IP/geo fields
+        assert "ip_address" not in result
+        assert "ip_routable" not in result
+        assert "geoip2_info" not in result
 
     def test_response_encode_null_fields(self):
         """Test response_encode with null fields"""
@@ -162,11 +176,13 @@ class TestDeviceInfoType:
     """Test DeviceInfoType SQLAlchemy type"""
 
     def test_type_creation(self):
-        """Test creating DeviceInfoType instance"""
+        """Test creating DeviceInfoType instance — impl/python_type and encoder default"""
         device_type = DeviceInfoType()
 
-        assert device_type is not None
-        assert hasattr(device_type, "impl")
+        # VARCHAR storage type, DeviceInfo python type, default JsonEncoder
+        assert isinstance(device_type.impl, sa.VARCHAR)
+        assert device_type.python_type is DeviceInfo
+        assert device_type._encoder_class is JsonEncoder
 
     def test_process_bind_param_none(self):
         """Test process_bind_param with None"""
@@ -236,17 +252,13 @@ class TestDeviceInfoTypeResultValue:
         assert result.device_locale == _DEFAULT_LOCALE
 
     def test_process_result_value_empty_string(self):
-        """Test process_result_value with empty string"""
+        """Test process_result_value with empty string — postgresql path rejects non-mapping storage value"""
         device_type = DeviceInfoType()
 
-        # Empty string will cause JSON decode error
+        # postgresql dialect skips JSON decoding: "" reaches the class constructor as **kwargs → TypeError
         dialect = type("obj", (object,), {"name": "postgresql"})()
-        try:
-            result = device_type.process_result_value("", dialect=dialect)
-            assert result is None or isinstance(result, DeviceInfo)
-        except Exception:
-            # May raise JSON decode error
-            pass
+        with pytest.raises(TypeError):
+            device_type.process_result_value("", dialect=dialect)
 
 
 class TestDeviceInfoGeoIP:

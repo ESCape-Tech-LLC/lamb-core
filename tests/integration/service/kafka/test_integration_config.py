@@ -57,13 +57,18 @@ class TestKafkaConfigIntegration:
             docker_check = subprocess.run(["docker", "info"], capture_output=True, timeout=5, check=False)
             if docker_check.returncode != 0:
                 pytest.skip("Docker daemon not available")
+        except subprocess.TimeoutExpired, FileNotFoundError, subprocess.SubprocessError:
+            pytest.skip("Docker availability check skipped due to environment limitations")
 
-            # Test connectivity using nc (netcat)
-            host, port = bootstrap_server.split(":")
+        # The connectivity gate lives OUTSIDE the try: a real broker outage must FAIL the test,
+        # only missing/slow tooling (environment limitation) is allowed to skip
+        host, port = bootstrap_server.split(":")
+        try:
             result = subprocess.run(["nc", "-z", host, port], capture_output=True, timeout=5, check=False)
-            assert result.returncode == 0, f"Cannot connect to Kafka at {bootstrap_server}"
         except subprocess.TimeoutExpired, FileNotFoundError, subprocess.SubprocessError:
             pytest.skip("Network connectivity test skipped due to environment limitations")
+
+        assert result.returncode == 0, f"Cannot connect to Kafka at {bootstrap_server}"
 
     @pytest.mark.skipif(sys.platform == "win32", reason="Unix sockets not available on Windows")
     def test_kafka_topic_management_commands(self, kafka_test_config):
