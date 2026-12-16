@@ -655,7 +655,9 @@ class TestMetricsFinalize:
             request = _instrumented_request()
             middleware._start(request)
             request.lamb_execution_meter.append_marker("start")
-            await asyncio.sleep(0.002)  # distinct timestamps -> no ZeroDivisionError (known meter limitation)
+            await asyncio.sleep(
+                0.002
+            )  # distinct timestamps -> meaningful percentages (meter guards zero total since 2026-12-16)
 
             metric, _ = middleware._metrics_finalize(request, HttpResponse())
 

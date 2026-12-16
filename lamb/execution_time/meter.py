@@ -67,11 +67,14 @@ class ExecutionTimeMeter:
         """Total elapsed time between meter start and the last marker.
 
         Returns:
-            Elapsed seconds (last marker timestamp minus start time).
+            Elapsed seconds (last marker timestamp minus start time);
+            0.0 when no markers have been appended yet.
 
         Raises:
-            IndexError: if no markers have been appended yet.
+            Nothing.
         """
+        if len(self._markers) == 0:
+            return 0.0
         return self._markers[len(self._markers) - 1].timestamp - self.start_time
 
     def get_measurements(self) -> list[tuple[str, float, float, float]]:
@@ -80,10 +83,11 @@ class ExecutionTimeMeter:
         Returns:
             List of tuples (message, absolute, relative, percentage), where
             absolute/relative are seconds from start / from the previous
-            marker, and percentage is the share of the total elapsed time.
+            marker, and percentage is the share of the total elapsed time
+            (0.0 for every marker when the total elapsed time is zero).
 
         Raises:
-            ZeroDivisionError: if the total elapsed time is zero.
+            Nothing.
         """
 
         total_elapsed = self.get_total_time()
@@ -94,7 +98,8 @@ class ExecutionTimeMeter:
         for marker in self._markers:
             elapsed_absolute = marker.timestamp - self.start_time
             elapsed_relative = marker.timestamp - previous_timestamp
-            percentage = elapsed_relative / total_elapsed * 100
+            # if for some reason total time is 0
+            percentage = elapsed_relative / total_elapsed * 100 if total_elapsed > 0 else 0.0
             m = (marker.message, elapsed_absolute, elapsed_relative, percentage)
             result.append(m)
             previous_timestamp = marker.timestamp
@@ -107,8 +112,7 @@ class ExecutionTimeMeter:
             List of dicts with "title", "elapsed", "total", "share" keys.
 
         Raises:
-            ZeroDivisionError: delegated from `get_measurements` if the total
-                elapsed time is zero.
+            Nothing.
         """
         measurements = self.get_measurements()
         result = [
@@ -127,8 +131,7 @@ class ExecutionTimeMeter:
             List of message lines (header, total time, per-marker lines).
 
         Raises:
-            ZeroDivisionError: delegated from `get_measurements` if the total
-                elapsed time is zero.
+            Nothing.
         """
         total_elapsed = self.get_total_time()
         measurements = self.get_measurements()
