@@ -1,7 +1,9 @@
 # Tests TODO
 
-**Last updated:** 2026-12-16  
-**Status:** 1469 passed, 1 skipped, 0 failed (`tests/unit` + `tests/e2e` + `tests/integration`, branch `dev`, 2026-12-16)
+> **Content scope:** strict TODO list — open and deliberately deferred items only;
+> no work journal. Full contract: test-engineer domain rule `🔴 TEST-201`.
+
+**Last updated:** 2026-12-16
 
 ---
 
@@ -13,8 +15,6 @@
 - **Code:** `s3_uploader = S3Engine()` vs required `def __init__(self, config: S3BucketConfig)` (`lamb/service/aws/s3engine.py:69`)
 - **Fix:** Pass a resolved bucket config (e.g. from `LAMB_S3_CONFIG`) to `S3Engine`
 - **Priority:** LOW — latent, triggers only on that settings combination; pre-existing (not introduced by the s3engine refactor)
-- **Found:** breaking-guard audit of `fix/s3_async_engine` (2026-12-14), not via a failing test
-- **In-code TODO:** added 2026-12-14 (`lamb/types/image_type.py:86-89`, @developer) — behaviour unchanged, comment only
 - **Status:** fix DEFERRED by stakeholder decision (2026-12-14) — separate future task
 
 ---
@@ -62,7 +62,7 @@ Other service-dependent tests (Kafka, PostgreSQL, S3/MinIO, Redis) skip ONLY on 
 
 ## 🧹 Test Cleanup Backlog
 
-**Decision (stakeholder, 2026-12-16):** DEFERRED — separate future task. Source: read-only audit of the whole suite (79 files, ~1445 tests); compressed findings below.
+**Decision (stakeholder, 2026-12-16):** DEFERRED — separate future task.
 
 **Systematic patterns (5):**
 
@@ -82,14 +82,14 @@ Other service-dependent tests (Kafka, PostgreSQL, S3/MinIO, Redis) skip ONLY on 
 
 - `unit/contrib/test_db_events_log.py` / `test_db_settings.py` — one-line-comment files, ZERO tests (delete-or-implement candidates; note the TESTING.md policy about contrib being out of scope)
 - `unit/json/test_mixins.py` — 3 of ~5 empty (density)
-- **OBSERVATION:** `tests/integration/service/conftest.py` s3 chain (`s3_config_dict`/`s3_client`/`s3_bucket` local consumers) is unconsumed but was NOT on the stakeholder's dead-fixture list — left as-is; carries the pre-existing S110 at :220 (Lint Backlog)
-- **OBSERVATION:** `lamb/rest/decorators.py:76` — `a_rest_allowed_http_methods` returns `wrapped_object(request)` WITHOUT awaiting for plain (non-RestView) callables; an `async def` function view under this decorator yields an un-awaited coroutine under ASGI. All real usages decorate RestView subclasses (properly awaited at `:74`); pinned as characterization in `unit/test_rest.py`, NOT a failing test. Candidate for a `lamb/` fix decision in a future pass
+- `tests/integration/service/conftest.py` s3 chain (`s3_config_dict`/`s3_client`/`s3_bucket` local consumers) is unconsumed; carries the pre-existing S110 at :220 (Lint Backlog)
+- `lamb/rest/decorators.py:76` — `a_rest_allowed_http_methods` returns `wrapped_object(request)` WITHOUT awaiting for plain (non-RestView) callables; an `async def` function view under this decorator yields an un-awaited coroutine under ASGI. All real usages decorate RestView subclasses (properly awaited at `:74`); pinned as characterization in `unit/test_rest.py`, NOT a failing test. Candidate for a `lamb/` fix decision in a future pass
 
 ---
 
 ## 📝 Guidelines
 
-- Add to this file only production-affecting bugs
+- Content scope: strict TODO list per `🔴 TEST-201` — open/deferred items only, completed items deleted
 - Document test limitations with `pytest.skip()` and comment
 - Use unified test data from `UnifiedTestData` class
 - Markers: `asyncio`, `parametrize`, `skipif`, `performance`

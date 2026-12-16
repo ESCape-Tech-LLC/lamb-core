@@ -109,6 +109,12 @@ Major architectural proposals MAY include breaking changes to public APIs. Such 
 
 > ⚠️ Proposals MAY include breaking changes, but implementation is governed by `🔴 DEV-007` (MUST NOT introduce breaking changes to public `lamb` APIs). Breaking changes require explicit stakeholder approval, migration paths, and `ARCH-203` verification before any developer action.
 
+### D.3. Sanctioned Commands
+
+- `uv run pytest --collect-only *` — test inventory for proposals; the only
+  shell tooling of this role. Lint/test execution is outside the architect role;
+  any other invocation prompts the stakeholder (root baseline).
+
 ## E. Temporary Files
 
 - Use `tmp_docs/architect/{session-id}/` for drafts, research notes, and work-in-progress proposals

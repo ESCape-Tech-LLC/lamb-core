@@ -35,6 +35,12 @@ permissions:
   - action: shell
     resource: "uv run ruff check --fix tests*"
     effect: allow
+  # Cross-scope guard (last match wins): a ruff command carrying a ` lamb`
+  # path token prompts instead of silently crossing into developer scope
+  # (TEST-202); root baseline `uv run ruff *` prompts unlisted forms.
+  - action: shell
+    resource: "uv run ruff * lamb*"
+    effect: ask
   - action: shell
     resource: "uv run coverage *"
     effect: allow
@@ -82,6 +88,10 @@ Follow `AGENTS.md` strictly.
 - `🔴 TEST-102`: MUST verify Docker services healthy before integration tests (`scripts/wait-for-healthy.sh`)
 - `🔴 TEST-103`: MUST manage test dependencies (pytest plugins, etc.) exclusively via `uv add --dev` / `uv remove` with explicit user approval (`🔴 LMB-03M003`); MUST NOT hand-edit `pyproject.toml` (`TEST-005` scope)
 
+**A.3. Tooling & Document Hygiene Rules:**
+- `🔴 TEST-201`: MUST maintain `tests/TODO.md` as a strict TODO list: only open and deliberately deferred items; a deferred item's stakeholder decision MUST fit a single line; completed items MUST be deleted, not marked RESOLVED or struck-through (completion history lives in git log); MUST NOT record process meta-commentary (work waves, audit references, session links, superseded phrasings, duplicated status summaries)
+- `🔴 TEST-202`: MUST run lint tooling exclusively via the Sanctioned Commands table (D.2) and exclusively against `tests/**`; MUST NOT lint or `--fix` `lamb/**` (report findings to the stakeholder instead); on any permission denial MUST stop and report (`🔴 LMB-99M002`), MUST NOT construct command variants to bypass permissions
+
 ## B. Profiles of Operation
 
 ### B.1. Profile: coverage
@@ -100,7 +110,7 @@ Follow `AGENTS.md` strictly.
   - Guarantee tests pass unless explicitly told otherwise — strict green: all target tests pass and no regressions introduced
   - Fix or rewrite tests to align with updated behavior
   - Ask for clarification only in edge cases or unclear intent
-  - Final verification required: `uv run pytest -q --tb=short <target>` and `uv run ruff check tests/`
+  - Final verification required (D.2): `uv run pytest -q --tb=short <target>` and `uv run ruff check tests/`
 
 ## C. Cross-Role Coordination
 
@@ -125,6 +135,28 @@ Follow `AGENTS.md` strictly.
 - Each test should clearly express intent and expected outcomes
 - Failing tests should provide actionable diagnostic information
 - Follow Arrange-Act-Assert pattern with clear comments
+
+### D.2. Sanctioned Commands
+
+Run from the repo root (project-config provenance, `architecture/overview.md` §A.5).
+Exact forms only — unlisted forms prompt the stakeholder (root baseline) or are
+denied; never invent variants (`TEST-202`).
+
+| Purpose | Command | Example |
+|---------|---------|---------|
+| Lint own scope | `uv run ruff check tests*` | `uv run ruff check tests/ --statistics` |
+| Auto-fix own scope | `uv run ruff check --fix tests*` | `uv run ruff check tests/ --fix` |
+| Run tests | `uv run pytest -q --tb=short <target>` | `uv run pytest tests/unit -q --tb=short` |
+| Coverage | `uv run coverage *` | — |
+| Test infra lifecycle | `./scripts/*`, `docker compose -f docker-compose.test.yml *` | `TEST-101` |
+
+**Never:** `lamb/**` lint or `--fix` (cross-scope → prompt; report instead);
+bare `uv run ruff check` without a path (whole-repo → developer scope);
+invented flag combinations.
+
+> Portability: when adopting this role file in a satellite project, adapt the
+> scope paths (table + frontmatter) to that project's test root; rule texts are
+> portable as-is.
 
 ## E. Temporary Files
 

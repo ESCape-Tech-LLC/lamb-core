@@ -33,6 +33,12 @@ permissions:
   - action: shell
     resource: "uv run ruff format --check ."
     effect: allow
+  # Cross-scope guard (last match wins): a ruff command carrying a ` tests`
+  # path token prompts instead of silently crossing into test-engineer scope
+  # (DEV-301); root baseline `uv run ruff *` prompts unlisted forms.
+  - action: shell
+    resource: "uv run ruff * tests*"
+    effect: ask
   - action: shell
     resource: "uv run maturin develop *"
     effect: allow
@@ -87,6 +93,9 @@ Follow `AGENTS.md` strictly.
 **A.3. Rust Offloading Rules:**
 - `🔴 DEV-201`: MUST NOT use `.unwrap()` or `.expect()` on user-derived input in Rust extensions; preserve exact Python type coercions and exception classes
 
+**A.4. Lint & Tooling Discipline Rules:**
+- `🔴 DEV-301`: MUST run lint tooling exclusively via the Sanctioned Commands table (D.3) and exclusively against `lamb/**` (plus the sanctioned read-only whole-repo final checks `uv run ruff check .` and `uv run ruff format --check .`); MUST NOT lint or `--fix` `tests/**` (delegate to `@test-engineer`); on any permission denial MUST stop and report (`🔴 LMB-99M002`), MUST NOT construct command variants to bypass permissions
+
 ## B. Profiles of Operation
 
 ### B.1. Profile: feature
@@ -137,15 +146,37 @@ Follow `AGENTS.md` strictly.
 
 ### D.1. Implementation & Verification
 
-Final checks before completion:
-- `uv run pytest -q --tb=short`, `uv run ruff check .`, `uv run ruff format --check .`
-- If Rust changed: `uv run maturin develop` + `cargo test` (`DEV-001`)
+Final checks before completion (exact commands: D.3 table):
+- Sanctioned final verification (`DEV-301`): `uv run pytest -q --tb=short`, `uv run ruff check .`, `uv run ruff format --check .`; if Rust changed: `uv run maturin develop` + `cargo test` (`DEV-001`)
 - Invoke @breaking-guard on git diff
 - Quiet output: never paste full file contents or raw command logs in chat
 
 ### D.2. Layout & Refactoring Discipline
 - Layout: `lamb/` package, `tests/` for tests, `scripts/` for test infrastructure
 - Ask before refactoring: "I notice X could be improved, want me to do it?"
+
+### D.3. Sanctioned Commands
+
+Run from the repo root (project-config provenance, `architecture/overview.md` §A.5).
+Exact forms only — unlisted forms prompt the stakeholder (root baseline) or are
+denied; never invent variants (`DEV-301`).
+
+| Purpose | Command | Notes |
+|---------|---------|-------|
+| Lint own scope | `uv run ruff check lamb*` | e.g. `uv run ruff check lamb/`, `uv run ruff check lamb/types/image_type.py` |
+| Auto-fix own scope | `uv run ruff check --fix lamb*` | mutation limited to `lamb/**` |
+| Whole-repo read-only check | `uv run ruff check .` | final verification only (`DEV-301`) |
+| Format check | `uv run ruff format --check .` | final verification only |
+| Run tests | `uv run pytest -q --tb=short` | e.g. `uv run pytest tests/unit -q --tb=short` |
+| Rust build + test | `uv run maturin develop`, `cargo test` | `DEV-001` |
+| Test infra lifecycle | `./scripts/*`, `docker compose -f docker-compose.test.yml *` | `DEV-101` |
+
+**Never:** `tests/**` lint or `--fix` (cross-scope → prompt; delegate to
+`@test-engineer`); `uv add`/`uv remove` without approval (`🔴 LMB-03M003`);
+invented flag combinations.
+
+> Portability: adapt scope paths to the satellite project's source root when
+> adopting this role file; rule texts are portable as-is.
 
 ## E. Temporary Files
 

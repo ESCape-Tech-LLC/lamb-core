@@ -59,7 +59,7 @@ This project uses a two-level rule system:
 ## 05 — Temporary Files & Scratch Space
 
 - `🔴 LMB-05M001`: All temporary drafts, scratch notes, and work-in-progress documents MUST be written exclusively to `tmp_docs/{agent-role}/{session-id}/`
-- `🔴 LMB-05M002`: Session folders MUST be named `{session-id}` (e.g., `ses-abc123`) to prevent cross-session collisions
+- `🔴 LMB-05M002`: Session folders MUST be named `{session-id}` (e.g., `ses-abc123`) to prevent cross-session collisions. The session ID MUST be obtained exclusively via the exact command `echo $OPENCODE_SESSION_ID` (globally pre-approved; exact match — variants such as `echo ${OPENCODE_SESSION_ID}` do NOT match the permission); MUST NOT probe OpenCode storage or session/config directories to discover one's own session identifier
 - `🔴 LMB-05M003`: Agents MUST provide explicit chat links when creating temporary files (e.g., "Draft saved to `tmp_docs/developer/ses-abc123/refactoring.md`")
 - `🟢 LMB-05S004`: SHOULD clean up `tmp_docs/{agent-role}/{session-id}/` after merging changes into final destination files
 - `🟢 LMB-05S005`: SHOULD use `tmp_docs/` for collaborative review before moving finalized documents to permanent locations

@@ -121,6 +121,9 @@
 
     // --- Shell: Deny all by default (last match wins) ---
     { "action": "shell",                                  "resource": "*",                                     "effect": "deny" },
+    // --- Shell: Ruff family baseline — prompt unless a role allow-lists its scope ---
+    // (agent frontmatter rules are appended after global rules and override this)
+    { "action": "shell",                                  "resource": "uv run ruff *",                         "effect": "ask" },
     // --- Shell: Git read-only (safe operations for all agents) ---
     // NOTE: a pattern ending in " *" also matches the bare command
     { "action": "shell",                                  "resource": "git status *",                          "effect": "allow" },
