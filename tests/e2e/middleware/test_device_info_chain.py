@@ -135,7 +135,7 @@ class TestDeviceInfoChainE2E:
     The COLLECT_IP/COLLECT_GEO flags are read at parse time
     (device_info_type.py:117,122), so the override makes ip_address/ip_routable/
     geoip2_info None deterministically. LAMB_DEVICE_INFO_CLASS and
-    LAMB_DEVICE_DEFAULT_LOCALE are NOT overridden: the module-level caches
+    LAMB_DEVICE_INFO_DEFAULT_LOCALE are NOT overridden: the module-level caches
     (_cached_device_info_class, _DEFAULT_LOCALE) are import-time constants that
     override_settings cannot reset.
     """
@@ -158,7 +158,7 @@ class TestDeviceInfoChainE2E:
         # Assert
         assert response.status_code == 200
         data = response.json()
-        assert data["device_locale"] == "ru_RU"
+        assert data["device_locale"] == "ru-RU"
         assert data["device_family"] == "iPhone"
         assert data["device_platform"] == "ios"  # lowercased by parse_request
         assert data["app_build"] == 42
@@ -173,7 +173,7 @@ class TestDeviceInfoChainE2E:
     async def test_device_info_no_headers_defaults_locale(self):
         """Request without device headers falls back to the default locale
 
-        ``convert_locale_or_default(None)`` returns ``LAMB_DEVICE_DEFAULT_LOCALE``
+        ``convert_locale_or_default(None)`` returns ``LAMB_DEVICE_INFO_DEFAULT_LOCALE``
         (en_US); the setting is deliberately not overridden (see the class
         docstring - module-level caches ignore override_settings).
         """
@@ -186,7 +186,7 @@ class TestDeviceInfoChainE2E:
         # Assert
         assert response.status_code == 200
         data = response.json()
-        assert data["device_locale"] == "en_US"
+        assert data["device_locale"] == "en-US"
         assert data["device_family"] is None
         assert data["device_platform"] is None
         assert data["app_build"] is None
@@ -216,7 +216,7 @@ class TestDeviceInfoChainE2E:
         read_response = await client.get("/device_read/", query_params={"metric_id": metric_id})
         assert read_response.status_code == 200
         data = read_response.json()
-        assert data["device_locale"] == "ru_RU"
+        assert data["device_locale"] == "ru-RU"
         assert data["device_family"] == "iPhone"
         assert data["device_platform"] == "ios"  # lowercased by parse_request
         assert data["app_build"] == 42
@@ -230,7 +230,7 @@ class TestDeviceInfoChainE2E:
             assert metric is not None
             assert isinstance(metric.device_info, DeviceInfo)
             assert isinstance(metric.device_info.device_locale, LambLocale)
-            assert str(metric.device_info.device_locale) == "ru_RU"
+            assert str(metric.device_info.device_locale) == "ru-RU"
 
     @override_settings(MIDDLEWARE=_MIDDLEWARE_WITH_DEVICE_INFO)
     @override_settings(LAMB_DEVICE_INFO_COLLECT_IP=False, LAMB_DEVICE_INFO_COLLECT_GEO=False)
@@ -252,7 +252,7 @@ class TestDeviceInfoChainE2E:
         read_response = await async_client.get("/device_read/", query_params={"metric_id": metric_id})
         assert read_response.status_code == 200
         data = read_response.json()
-        assert data["device_locale"] == "ru_RU"
+        assert data["device_locale"] == "ru-RU"
         assert data["device_family"] == "iPhone"
         assert data["device_platform"] == "ios"  # lowercased by parse_request
         assert data["app_build"] == 42
@@ -296,7 +296,7 @@ class TestDeviceInfoChainE2E:
         # Assert - graceful contract: 200 (not 500), locale = default
         assert read_response.status_code == 200
         data = read_response.json()
-        assert data["device_locale"] == "en_US"  # LAMB_DEVICE_DEFAULT_LOCALE in tests
+        assert data["device_locale"] == "en-US"  # LAMB_DEVICE_INFO_DEFAULT_LOCALE in tests
         assert data["device_family"] == "iPhone"
         assert data["device_platform"] is None
 
@@ -342,9 +342,46 @@ class TestDeviceInfoChainE2E:
         # the rest of the stored payload survives
         assert read_response.status_code == 200
         data = read_response.json()
-        assert data["device_locale"] == "en_US"  # LAMB_DEVICE_DEFAULT_LOCALE in tests
+        assert data["device_locale"] == "en-US"  # LAMB_DEVICE_INFO_DEFAULT_LOCALE in tests
         assert data["device_family"] == "iPhone"
         assert data["app_build"] == 7
+
+    @override_settings(MIDDLEWARE=_MIDDLEWARE_WITH_DEVICE_INFO)
+    @override_settings(LAMB_DEVICE_INFO_COLLECT_IP=False, LAMB_DEVICE_INFO_COLLECT_GEO=False)
+    async def test_device_info_ru_cy_class_header_store_read_roundtrip(self, execution_time_metric_model):
+        """AP-009 §H success metric #3: the motivating ru-CY class round-trips cleanly.
+
+        Under the pre-AP-009 babel engine a ``ru-CY``-class tag hit the
+        nondeterministic coverage refusal and SILENTLY degraded to the default
+        locale; under langcodes (structural parse, no CLDR coverage model) the
+        tag parses, stores in normalized BCP 47 form and hydrates without
+        errors - no silent degradation, no 500.
+        """
+        # Arrange - client sends the motivating ru-CY-class locale header
+        client = AsyncClient()
+        headers = {**DEVICE_HEADERS, "X-Lamb-Device-Locale": "ru-CY"}
+
+        # Act - store via the async chain (bodyless POST: see DEVICE_STORE_KWARGS)
+        store_response = await client.post("/device_store/", headers=headers, **DEVICE_STORE_KWARGS)
+        assert store_response.status_code == 200
+        metric_id = store_response.json()["metric_id"]
+
+        # Act - read via the NEXT request (fresh session, clean identity map)
+        read_response = await client.get("/device_read/", query_params={"metric_id": metric_id})
+        assert read_response.status_code == 200
+        data = read_response.json()
+        assert data["device_locale"] == "ru-CY"  # normalized BCP 47 form, NOT the default locale
+        assert data["device_family"] == "iPhone"
+
+        # Assert - DB content: the normalized tag hydrates without errors
+        async with lamb_db_context(pooled=False, db_key="default") as session:
+            stmt = sa.select(execution_time_metric_model).where(execution_time_metric_model.metric_id == metric_id)
+            result = await session.execute(stmt)
+            metric = result.scalar_one_or_none()
+            assert metric is not None
+            assert isinstance(metric.device_info, DeviceInfo)
+            assert isinstance(metric.device_info.device_locale, LambLocale)
+            assert str(metric.device_info.device_locale) == "ru-CY"
 
 
 @pytest.mark.e2e
@@ -379,7 +416,7 @@ class TestDeviceInfoChainSyncE2E:
         # Assert
         assert response.status_code == 200
         data = response.json()
-        assert data["device_locale"] == "ru_RU"
+        assert data["device_locale"] == "ru-RU"
         assert data["device_family"] == "iPhone"
         assert data["device_platform"] == "ios"  # lowercased by parse_request
         assert data["app_build"] == 42
@@ -406,7 +443,7 @@ class TestDeviceInfoChainSyncE2E:
         read_response = client.get("/device_read_sync/", query_params={"metric_id": metric_id})
         assert read_response.status_code == 200
         data = read_response.json()
-        assert data["device_locale"] == "ru_RU"
+        assert data["device_locale"] == "ru-RU"
         assert data["device_family"] == "iPhone"
         assert data["device_platform"] == "ios"  # lowercased by parse_request
         assert data["app_build"] == 42
@@ -419,7 +456,7 @@ class TestDeviceInfoChainSyncE2E:
             assert metric is not None
             assert isinstance(metric.device_info, DeviceInfo)
             assert isinstance(metric.device_info.device_locale, LambLocale)
-            assert str(metric.device_info.device_locale) == "ru_RU"
+            assert str(metric.device_info.device_locale) == "ru-RU"
 
 
 @pytest.mark.e2e
@@ -437,7 +474,7 @@ class TestDeviceInfoChainGeoipCharacterization:
     async def test_device_info_geoip_defaults_degrade_gracefully(self, execution_time_metric_model):
         """POST without device headers: IP is collected, geoip degrades to nulls
 
-        No device headers → default locale en_US. The stored metric is read via
+        No device headers → default locale en-US. The stored metric is read via
         a separate non-pooled session because ``response_encode`` hides the
         ip/geo fields from the HTTP response.
         """
@@ -464,4 +501,4 @@ class TestDeviceInfoChainGeoipCharacterization:
         assert device_info.ip_address == "127.0.0.1"
         assert device_info.geoip2_info == {"country": None, "city": None, "asn": None}
         assert isinstance(device_info.device_locale, LambLocale)
-        assert str(device_info.device_locale) == "en_US"  # default locale, no headers
+        assert str(device_info.device_locale) == "en-US"  # default locale, no headers

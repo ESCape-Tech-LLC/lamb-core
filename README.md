@@ -174,3 +174,7 @@ For detailed documentation, see:
 - [Lifespan](./docs/advanced/lifespan.md) — Resource management pattern
 - [ASGI Runners](./docs/advanced/asgi-runners.md) — Server deployment (Granian, Uvicorn)
 - [Celery](./docs/advanced/celery.md) — Task queue integration
+
+### Guides
+- [Migration Guide: v3.8](./docs/guides/migration-v3.8.md) — all v3.8 changes in numbered blocks; Block 1 — locale handling: babel → langcodes (before/after table, behavior notes)
+- [Custom Locale Types](./docs/guides/custom-locale-types.md) — custom locale type recipe: DeviceInfo/LambLocaleType subclasses, storage formats, nearest-match resolution

@@ -55,7 +55,7 @@ class TestDeviceInfoCreation:
             device_family="iPhone",
             device_platform="iOS",
             device_os="iOS 17",
-            device_locale=LambLocale.parse("en_US"),
+            device_locale=LambLocale("en_US"),
             app_version="1.0.0",
             app_build=100,
             app_id="com.example.app",
@@ -123,13 +123,19 @@ class TestDeviceInfoParseRequest:
 
         assert result is not None
         assert isinstance(result, dict)
+        # No X-Lamb-* headers: the locale falls back to the configured default
+        # (LAMB_DEVICE_INFO_DEFAULT_LOCALE = "en_US" -> canonical "en-US")
+        assert result["device_locale"] == _DEFAULT_LOCALE
+        assert str(result["device_locale"]) == "en-US"
 
     def test_parse_request_none_request(self):
-        """Test parsing None request"""
+        """Test parsing None request — the graceful exception path returns an empty dict"""
         result = DeviceInfo.parse_request(None)
 
-        assert result is not None
-        assert isinstance(result, dict)
+        # request.META on None raises AttributeError inside the parse try-block:
+        # the documented contract logs it and returns an EMPTY dict (no keys — the
+        # default-locale fallback path is pinned by the empty-headers test above)
+        assert result == {}
 
 
 class TestDeviceInfoResponseEncode:
@@ -168,8 +174,9 @@ class TestDeviceInfoResponseEncode:
         result = device_info.response_encode()
 
         assert isinstance(result, dict)
-        # Fields may be None
-        assert result.get("device_family") is None or "device_family" in result
+        # Null fields are present as keys with None values (to_json = dataclasses.asdict;
+        # response_encode only hides the private ip/geo fields)
+        assert "device_family" in result and result["device_family"] is None
 
 
 class TestDeviceInfoType:
@@ -352,8 +359,6 @@ class TestDeviceInfoTypeIntegration:
         assert isinstance(db_value, dict)
 
         # For PostgreSQL, result is already dict - serialize to JSON string for process_result_value
-        import json
-
         db_value_str = json.dumps(db_value)
         # Use non-PG dialect to trigger JSON parsing
         result_dialect = type("obj", (object,), {"name": "sqlite"})()
@@ -399,7 +404,7 @@ class TestDeviceInfoPostInit:
 
         # Assert
         assert isinstance(result.device_locale, LambLocale)
-        assert result.device_locale == LambLocale.parse("en_US")
+        assert result.device_locale == LambLocale("en_US")
 
     def test_post_init_russian_locale_parsed(self):
         """Test string ru_RU device_locale is re-parsed to LambLocale"""
@@ -411,11 +416,11 @@ class TestDeviceInfoPostInit:
 
         # Assert
         assert isinstance(result.device_locale, LambLocale)
-        assert result.device_locale == LambLocale.parse("ru_RU")
+        assert result.device_locale == LambLocale("ru_RU")
 
     def test_post_init_dash_separator_locale_parsed(self):
-        """Test device_locale with dash separator is parsed (LAMB_DEVICE_INFO_LOCALE_VALID_SEPS)"""
-        # Arrange - both "_" and "-" are valid separators (lamb/settings.py:15)
+        """Test device_locale with dash separator is parsed (BCP 47 native form, AP-009)"""
+        # Arrange - BCP 47 hyphens are native; underscores normalize at parse (AP-009)
         stored_locale = "pt-BR"
 
         # Act
@@ -423,14 +428,14 @@ class TestDeviceInfoPostInit:
 
         # Assert
         assert isinstance(result.device_locale, LambLocale)
-        assert result.device_locale == LambLocale.parse("pt-BR")
+        assert result.device_locale == LambLocale("pt-BR")
 
     def test_post_init_none_locale_falls_back_to_default(self):
         """Test None device_locale falls back to the default locale.
 
         Semantics changed vs the fail-fast version: None is no longer kept
         as None - convert_locale_or_default maps None to _DEFAULT_LOCALE
-        (settings.LAMB_DEVICE_DEFAULT_LOCALE).
+        (settings.LAMB_DEVICE_INFO_DEFAULT_LOCALE).
         """
         # Act
         result = DeviceInfo(device_locale=None)
@@ -441,7 +446,7 @@ class TestDeviceInfoPostInit:
     def test_post_init_locale_object_passthrough(self):
         """Test LambLocale object is passed through without re-parsing"""
         # Arrange
-        locale = LambLocale.parse("de_DE")
+        locale = LambLocale("de_DE")
 
         # Act
         result = DeviceInfo(device_locale=locale)
@@ -516,7 +521,7 @@ class TestDeviceInfoPostInit:
         exercised; the None-else branch (device_info_type.py:268-269) is
         unreachable for normal instances.
         """
-        for locale_input in (None, "ru_RU", "invalid_to_json_555", LambLocale.parse("de_DE")):
+        for locale_input in (None, "ru_RU", "invalid_to_json_555", LambLocale("de_DE")):
             stored = DeviceInfo(device_locale=locale_input).to_json()
             assert isinstance(stored["device_locale"], str)
 
@@ -537,7 +542,7 @@ class TestDeviceInfoPostInit:
         # Assert
         assert isinstance(result, DeviceInfo)
         assert isinstance(result.device_locale, LambLocale)
-        assert result.device_locale == LambLocale.parse("ru_RU")
+        assert result.device_locale == LambLocale("ru_RU")
         assert result.device_family == "iPhone"
 
     def test_response_encode_locale_string_and_hidden_fields(self):

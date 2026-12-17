@@ -74,7 +74,8 @@ class DeviceEchoView(RestView):
     Async canon: ``a_rest_allowed_http_methods`` + ``async def`` handler, exercised
     through the ASGI test path (``AsyncClient``). Returns
     ``request.lamb_device_info.response_encode()`` (a dict with ``device_locale``
-    as a string; ip/geo fields are hidden). Requires ``LambDeviceInfoMiddleware``
+    as a canonical BCP 47 hyphen string (AP-009); ip/geo fields are hidden).
+    Requires ``LambDeviceInfoMiddleware``
     in the chain - see ``tests/e2e/middleware/test_device_info_chain.py``.
     Sync pair: ``DeviceEchoSyncView`` (1:1 response contract).
     """

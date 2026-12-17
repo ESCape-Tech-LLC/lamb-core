@@ -24,7 +24,7 @@ __all__ = ["DeviceInfo", "DeviceInfoType", "device_info_factory", "get_device_in
 
 logger = logging.getLogger(__name__)
 
-_DEFAULT_LOCALE = LambLocale.parse(settings.LAMB_DEVICE_DEFAULT_LOCALE)
+_DEFAULT_LOCALE = LambLocale(settings.LAMB_DEVICE_INFO_DEFAULT_LOCALE)
 
 
 @lru_cache
@@ -60,7 +60,7 @@ def convert_locale_or_default(locale: str | None):
     if locale is None:
         return _DEFAULT_LOCALE
     try:
-        return LambLocale.parse(locale)
+        return LambLocale(locale)
     except Exception as e:
         logger.error(f"get_locale. parsing failed: {locale=}, {e=}")
         return _DEFAULT_LOCALE
@@ -131,7 +131,7 @@ class DeviceInfo(ResponseEncodableMixin):
         settings, optionally collects client IP (``LAMB_DEVICE_INFO_COLLECT_IP``)
         and GeoIP2 data (``LAMB_DEVICE_INFO_COLLECT_GEO``), and normalizes the
         locale through ``convert_locale_or_default`` (invalid/missing locales
-        fall back to ``LAMB_DEVICE_DEFAULT_LOCALE``).
+        fall back to ``LAMB_DEVICE_INFO_DEFAULT_LOCALE``).
 
         Args:
             request: The Django request to parse device headers from.

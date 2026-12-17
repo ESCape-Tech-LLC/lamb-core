@@ -26,7 +26,15 @@
 ## A. Status & Annotation
 
 ### A.1 Status
-**Draft**
+**Implemented** — All decisions F.1–F.6 approved by stakeholder (Vladimir Konev, 2026-12-16); implementation complete per §G.3 (characterization tests first, then implementation + tests; dependencies last; @breaking-guard audit per ARCH-203 — COMPATIBLE-WITH-DISCLOSURES); docs track complete. Remaining: v3.8 release + host coordination (§J).
+
+**Implementation sign-off (2026-12-17):**
+- Implementation complete: `LambLocale` thin wrapper over `langcodes` — constructor single parse path, `en-US-posix` shim pin (D-SHIM), unbounded `Unicode` storage (F.2), `LanguageTagError` contract with boundary wrappers unchanged, setting rename + `VALID_SEPS` removal; `babel` removed from the dependency set (zero references in `lamb/` and `pyproject.toml`).
+- Test surface green: 71 contract tests (`tests/unit/types/test_lamb_locale_contract.py`, incl. D-SHIM pins + @breaking-guard §3 coverage); `uv run pytest tests/unit/types` → `233 passed, 1 skipped`; `uv run pytest tests/unit` → `1367 passed, 1 skipped` (characterization suite skips at collection level after babel removal — double gate worked as designed); `ruff check .` + `ruff format --check .` clean (project config).
+- `🔴 ARCH-203` @breaking-guard audit (2026-12-17) → **COMPATIBLE-WITH-DISCLOSURES**: contract-faithful, zero undocumented deviations, zero blockers; disclosures D-1/D-2/D-3 folded into §G.2 migration-guide scope.
+- `🔴 ARCH-202` @developer feasibility consultation: recorded in Appendix E (2026-12-15); design decisions D-SHIM/D-BIND/D-DEFAULT-VALUE/D-COMPONENTS approved by parent (2026-12-16).
+- Docs track complete (2026-12-17, @technical-writer): migration guide `docs/guides/migration-v3.8.md` (block-numbered v3.8 guide; Block 1 = locale: compact before/after table + behavior notes + generic checklist; disclosures D-1/D-2/D-3 folded in as unlabeled facts, per-host inventory lives in Appendix B), custom-type recipe `docs/guides/custom-locale-types.md` (authoritative final recipe), `docs/reference/types.md` (+ stale `LocaleType` section fix), `docs/reference/settings.md` (rename + `VALID_SEPS` row removal), `CHANGELOG.md` `[Unreleased]` (DOC-201–204).
+- Remaining: host coordination (§J); v3.8 release.
 
 ### A.2 Target Version
 **lamb v3.8** — MINOR
@@ -104,14 +112,14 @@ A thin immutable wrapper over `langcodes.Language`. One concrete public class; n
 ### D.2 Parse semantics
 - **Structural only — no coverage validation.** `LambLocale("ru-CY")` succeeds; the B.1 failure class disappears. Such tags store in normalized BCP form.
 - **Normalization at parse time:** underscores→hyphens natively; legacy-code canonicalization (`iw`→`he`, `in`→`id`, territory `QU`→`EU`, grandfathered `en-gb-oed`→`en-GB-oxendict`) — IANA/CLDR-aligned.
-- **Compat shim (from the feasibility review):** strip encoding suffixes (`en_US.UTF-8` → `en-US`) and map the `C` / `POSIX` stems to the langcodes-valid POSIX locale tag (babel maps these to `en_US_POSIX` today — babel/core.py:379-382, 1347-1349; langcodes rejects them). Without the shim, exotic `LAMB_DEVICE_DEFAULT_LOCALE` values would crash **import time** (`device_info_type.py:27` parses at module import). The exact replacement tag is pinned by characterization/contract tests.
+- **Compat shim (from the feasibility review):** strip encoding suffixes (`en_US.UTF-8` → `en-US`) and map the `C` / `POSIX` stems to the langcodes-valid POSIX locale tag (babel maps these to `en_US_POSIX` today — babel/core.py:379-382, 1347-1349; langcodes rejects them). Without the shim, exotic `LAMB_DEVICE_INFO_DEFAULT_LOCALE` values would crash **import time** (`device_info_type.py:27` parses at module import). Pinned replacement tag: `en-US-posix` (D-SHIM, approved 2026-12-16) — the canonical langcodes form; legacy `en_US_POSIX` rows converge on the same canonical tag.
 - **Determinism:** a single parse path handles both separators natively — the B.2 set-iteration bug disappears; no `PYTHONHASHSEED`-dependent behavior.
 - **Malformed input** (ill-formed tags, e.g. single-character language after the shim) raises `LanguageTagError` (§D.3).
 - **No likely-subtag expansion:** `zh-TW` stays `zh-TW` (babel resolved it to `zh_Hant_TW` by default). Behavior change for hosts relying on expansion — documented in the migration guide; `Language.maximize()` remains available for hosts that need it in their own types.
 
 ### D.3 Exception contract — engine errors propagate as-is
 - **No new exception type is introduced** (stakeholder position: the practice of special error types is not justified here). Malformed input raises langcodes' own `langcodes.tag_parser.LanguageTagError`, which **is a `ValueError` subclass** — every existing `except (ValueError, ...)` block in lamb and hosts keeps working unchanged, and the error is honestly classified as a parse failure with no HTTP status semantics.
-- **Existing boundary wrappers are preserved:** `ServerError("Locale fields configured invalid")` (locale_type.py:121-122), `InvalidParamValueError` (`_coerce`, locale_type.py:144-145), `ServerError("Invalid stored device locale")` (device_info_type.py:103-104) — `raise ... from e` chains unchanged; the wrapped `__cause__` is now `LanguageTagError`. Full chain depth documented in `Raises:` sections per `architecture/overview.md` §A.2.
+- **Existing boundary wrappers are preserved:** `ServerError("Invalid object type received for store as locale")` (`process_bind_param`, locale_type.py:178), `ServerError("Locale fields configured invalid")` (`process_result_value`, locale_type.py:201), `InvalidParamValueError("Unknown or unsupported locale value {value}")` (`_coerce`, locale_type.py:224) — `raise ... from e` chains unchanged; the wrapped `__cause__` is now `LanguageTagError`. The DeviceInfo layer keeps its broad graceful catch (fallback to default, §D.4). Full chain depth documented in `Raises:` sections per `architecture/overview.md` §A.2.
 - Lamb-internal handlers tighten from `except (ValueError, UnknownLocaleError)` to `except LanguageTagError`; the graceful path in `convert_locale_or_default` keeps its broad `Exception` catch (documented degradation contract).
 - Consequence for hosts: `except ValueError` keeps working; code catching `babel.core.UnknownLocaleError` must be adapted (migration guide).
 
@@ -121,7 +129,7 @@ Storage stays coupled to the shared `LambLocaleType`: the BCP wire form and read
 - `process_bind_param` → BCP hyphen form. Wire-format flip `ru_RU` → `ru-RU` for all hosts; Kafka consumers and log analytics see both forms during the re-roll — accepted mixed state, migration-guide note.
 - `process_result_value` → parse; legacy underscore rows remain readable (langcodes normalizes) — no forced DB migration.
 - **DB read policy: unchanged (status quo).** The current `fix/device_info` working tree already normalizes malformed stored locales gracefully (ERROR log → default; `device_info_type.py:87-119`, "validate-on-write, degrade-on-read"); AP-009 does not reopen that choice — it replaces the engine underneath it.
-- **Column width: decision F.2.** Current `Unicode(10)` is narrower than practical BCP tags (`en-GB-oxendict` = 14, `sr-Latn-EU` = 11); stakeholder leaning direction (2026-12-15): drop the length limit entirely — in modern databases a VARCHAR length limit carries practically no performance meaning and only provides weak error protection. Dialect divergence noted either way: SQLite ignores VARCHAR length, PostgreSQL enforces.
+- **Column width: decision F.2.** Current `Unicode(10)` is narrower than practical BCP tags (`en-GB-oxendict` = 14, `sr-Latn-EU` = 11); stakeholder decision (F.2, approved 2026-12-16): drop the length limit entirely — in modern databases a VARCHAR length limit carries practically no performance meaning and only provides weak error protection. Dialect divergence noted either way: SQLite ignores VARCHAR length, PostgreSQL enforces.
 - `_DEFAULT_LOCALE` (import-time, `device_info_type.py:27`) and `convert_locale_or_default` (`@lru_cache`, :30) keep their contracts unchanged; with a single engine there is no class-binding indirection and no engine-switch staleness.
 
 ### D.5 Dependency migration
@@ -177,9 +185,9 @@ Nearest-match / language-distance resolution is **not** fixed as out-of-scope �
 
 ## F. Decisions Required
 
-Open decisions, status-colored per house style (AP-010).
+All decisions F.1–F.6 approved by stakeholder (2026-12-16); status-colored per house style (AP-010).
 
-### F.1 Public Type Shape — ⏳ TBD
+### F.1 Public Type Shape — ✅ APPROVED (2026-12-16)
 
 **Decision #1:** Should `LambLocale` be a thin wrapper over `langcodes.Language`, or expose `Language` directly?
 
@@ -190,7 +198,9 @@ Open decisions, status-colored per house style (AP-010).
 
 **Recommendation:** Option A — the wrapper is where the lamb contract lives (tag forms, equality, error boundary); the cost is one small immutable class.
 
-### F.2 Column Width for Long BCP Tags — ⏳ TBD
+**Outcome: A — approved by stakeholder (2026-12-16):** thin wrapper over `langcodes.Language`.
+
+### F.2 Column Width for Long BCP Tags — ✅ APPROVED (2026-12-16)
 
 **Decision #2:** What should `LambLocaleType.impl` width be? Current `Unicode(10)` is narrower than practical BCP tags (`en-GB-oxendict` = 14).
 
@@ -200,9 +210,11 @@ Open decisions, status-colored per house style (AP-010).
 | **B: `Unicode(35)` + bind validation** | Widen; explicit length check at bind with a clear lamb error | Covers practical BCP tags incl. variants; keeps error protection | Hosts with varchar(10) must migrate; the width constant invites the next "need to widen" conversation |
 | **C: Keep `Unicode(10)`** | No widening; long tags rejected at bind/storage | No host column migrations | Legitimate BCP tags rejected at the worst possible moment (storage) |
 
-**Recommendation:** Option A — stakeholder leaning direction (2026-12-15): limits here protect against little and cost a future migration conversation. Dialect divergence noted either way (SQLite ignores VARCHAR length; PostgreSQL enforces). ⏳ Stakeholder decision.
+**Recommendation:** Option A — stakeholder leaning direction (2026-12-15): limits here protect against little and cost a future migration conversation. Dialect divergence noted either way (SQLite ignores VARCHAR length; PostgreSQL enforces).
 
-### F.3 `LAMB_DEVICE_INFO_LOCALE_VALID_SEPS` Lifecycle — ⏳ TBD
+**Outcome: A — approved by stakeholder (2026-12-16):** drop the length limit entirely (unbounded `Unicode`).
+
+### F.3 `LAMB_DEVICE_INFO_LOCALE_VALID_SEPS` Lifecycle — ✅ APPROVED (2026-12-16)
 
 **Decision #3:** Remove the setting outright in v3.8, or deprecate-with-no-op first?
 
@@ -213,7 +225,9 @@ Open decisions, status-colored per house style (AP-010).
 
 **Recommendation:** Option A — the old contract is not preserved; a no-op deprecation cycle for a setting with no remaining meaning adds noise. Hosts with a leftover setting (Project Databases sets `[]`) are unaffected — migration-guide note.
 
-### F.4 Compat Shim for Exotic Locales — ⏳ TBD
+**Outcome: A — approved by stakeholder (2026-12-16):** remove the setting outright in v3.8.
+
+### F.4 Compat Shim for Exotic Locales — ✅ APPROVED (2026-12-16)
 
 **Decision #4:** Should parse normalize `C` / `POSIX` stems and strip encoding suffixes (`.UTF-8`)?
 
@@ -227,9 +241,11 @@ Open decisions, status-colored per house style (AP-010).
 | **A: Include shim** | Strip `.UTF-8` suffixes; map `C`/`POSIX` to the langcodes-valid POSIX tag | Preserves today's behavior for exotic defaults; prevents the import-crash regression class; a few lines, pinned by tests | lamb-specific magic beyond raw langcodes; realistic occurrence is low |
 | **B: Drop support** | Exotic values raise at parse/import | Purest langcodes surface; no hidden normalization | New import-crash class for `C`/`POSIX`-style defaults; relies on host self-discipline |
 
-**Recommendation:** Option A — the occurrence analysis shows the input path is already graceful, so the shim's real job is protecting the import-time default; that is cheap insurance for a few lines. ⏳ Stakeholder decision.
+**Recommendation:** Option A — the occurrence analysis shows the input path is already graceful, so the shim's real job is protecting the import-time default; that is cheap insurance for a few lines.
 
-### F.5 Setting Rename `LAMB_DEVICE_DEFAULT_LOCALE` → `LAMB_DEVICE_INFO_DEFAULT_LOCALE` — ⏳ TBD (need discussion)
+**Outcome: A — approved by stakeholder (2026-12-16):** include the shim (strip encoding suffixes; map `C`/`POSIX` to the langcodes-valid POSIX locale tag — pinned: `en-US-posix`, D-SHIM).
+
+### F.5 Setting Rename `LAMB_DEVICE_DEFAULT_LOCALE` → `LAMB_DEVICE_INFO_DEFAULT_LOCALE` — ✅ APPROVED (2026-12-16)
 
 **Decision #5:** Rename the default-locale setting for family consistency?
 
@@ -244,9 +260,11 @@ Open decisions, status-colored per house style (AP-010).
 | **B: Keep** | No change | Zero migration burden | Permanent naming inconsistency in the device-info family |
 | **C: Rename + one-release alias** | Old name honored for one release | Gentle transition | Dead alias surface in a release that otherwise removes dead surface |
 
-**Recommendation:** no strong lean — needs discussion. Option A if family consistency is valued (the breaking window is open anyway, cost is one line per host); Option B if minimizing settings churn wins. ⏳ Stakeholder decision.
+**Recommendation:** no strong lean — needs discussion. Option A if family consistency is valued (the breaking window is open anyway, cost is one line per host); Option B if minimizing settings churn wins.
 
-### F.6 Nearest-Match Locale Resolution — ⏳ TBD
+**Outcome: A — approved by stakeholder (2026-12-16, decided in discussion):** rename now in v3.8, no alias — the breaking window is open anyway (hosts touch settings at upgrade regardless), the cost is one line per host, and the `LAMB_DEVICE_INFO_*` family becomes consistent.
+
+### F.6 Nearest-Match Locale Resolution — ✅ APPROVED (2026-12-16)
 
 **Decision #6:** Keep nearest-match / language-distance resolution out of scope (follow-up proposal), or make it available in v3.8?
 
@@ -260,7 +278,9 @@ Open decisions, status-colored per house style (AP-010).
 | **B: Ship a helper in v3.8** | First-party helper (e.g., a `LambLocale` method or `lamb.utils` function taking a target set) | Useful feature lands with the engine change | Needs a target-set-source decision (new setting? Django `LANGUAGES`? argument?); scope growth; new public surface to maintain |
 | **C: Documentation recipe only** | Docs snippet showing hosts how to use the primitives with their own target set | Zero new API; immediately useful | Not a first-party feature |
 
-**Recommendation:** C now, with A as the follow-up path if a first-party helper proves worthwhile — zero-cost usefulness without growing v3.8 scope. ⏳ Stakeholder decision.
+**Recommendation:** C now, with A as the follow-up path if a first-party helper proves worthwhile — zero-cost usefulness without growing v3.8 scope.
+
+**Outcome: C + A — approved by stakeholder (2026-12-16):** documentation recipe now (hosts use the langcodes primitives with their own target set); follow-up proposal if a first-party helper proves worthwhile.
 
 ---
 
@@ -280,21 +300,21 @@ Open decisions, status-colored per house style (AP-010).
 
 ### G.2 Documentation Strategy
 Documentation will include:
-1. **Migration Guide** — Before/After: `parse` classmethod removed — constructor only (`LambLocale.parse(tag)` → `LambLocale(tag)`); `.variant` → `.variants` / tag parsing; serialization format (`ru_RU` → `ru-RU`, `.posix` available); exception types (`babel UnknownLocaleError` → langcodes `LanguageTagError` ⊂ `ValueError`; boundary wrappers unchanged; chains per overview §A.2); `VALID_SEPS` removal; conditional setting rename per F.5; `C`/`POSIX`/encoding-suffix shim; likely-subtag expansion difference (`zh-TW` class); column-width change per F.2 (host varchar migration note); wire-format flip visibility for Kafka/log consumers; POSIX-form storage recipe for hosts that need `ru_RU` at the DB level (§D.4). Per-host checklists: Project Messenger (`normalize_language` adaptation — `parse` kwargs and `.variant` reads, equality validation, OpenAPI examples); Project Databases (leftover `VALID_SEPS=[]` becomes unused; dash headers now parse → stored values change, e.g. `"en"` → `"en-US"` — improvement, but a stored-value change); Project Special (Kafka serializer validation, varchar width).
+1. **Migration Guide** — Before/After: `parse` classmethod removed — constructor only (`LambLocale.parse(tag)` → `LambLocale(tag)`); `.variant` → `.variants` / tag parsing; serialization format (`ru_RU` → `ru-RU`, `.posix` available); exception types (`babel UnknownLocaleError` → langcodes `LanguageTagError` ⊂ `ValueError`; boundary wrappers unchanged; chains per overview §A.2); `VALID_SEPS` removal; setting rename per F.5 (approved 2026-12-16); `C`/`POSIX`/encoding-suffix shim; likely-subtag expansion difference (`zh-TW` class); column-width change per F.2 (host varchar migration note); wire-format flip visibility for Kafka/log consumers; POSIX-form storage recipe for hosts that need `ru_RU` at the DB level (§D.4). Audit disclosures (@breaking-guard, 2026-12-17): **D-1** — silent settings-rename fallback (a host keeping `LAMB_DEVICE_DEFAULT_LOCALE` loses its custom default silently — Django tolerates unknown settings; call out explicitly in per-host checklists with the one-line fix); **D-2** — `und`/`root` edge (unspecified tags now parse: `.language` → `None`, `.tag == "und"`; babel rejected → graceful default; downstream `.language` consumers receive `None` on such headers; pinned in contract tests); **D-3** — immutability nuance ("immutable" = no-public-mutator design, not runtime enforcement — `__slots__` unenforced via the base class; note in the custom-type recipe; do not pin `AttributeError` on attr-assignment). Per-host checklists: Project Messenger (`normalize_language` adaptation — `parse` kwargs and `.variant` reads, equality validation, OpenAPI examples); Project Databases (leftover `VALID_SEPS=[]` becomes unused; dash headers now parse → stored values change, e.g. `"en"` → `"en-US"` — improvement, but a stored-value change); Project Special (Kafka serializer validation, varchar width).
 2. **API Documentation** — `docs/reference/types.md` update (coordinate — under edit on the `fix/device_info` branch; also fix the stale `LocaleType` section at :107-118, which documents a nonexistent class); `docs/reference/settings.md` (remove `VALID_SEPS` row); packaging docs (`langcodes` base dependency; babel removal note for hosts relying on transitive babel).
 3. **Code Examples** — custom locale type + `DeviceInfo` subclass recipe (D.6, Appendix C.3) attached via `LAMB_DEVICE_INFO_CLASS`.
 
 ### G.3 Implementation Checklist
-- [ ] Stakeholder confirmation of F.1–F.6 (§F; recommendations applied as defaults)
-- [ ] Characterization tests locking current babel-engine behavior (DEV-004; gap list in §J)
-- [ ] New `LambLocale` implementation (wrapper, constructor parse semantics + shim, `LanguageTagError` propagation) + unit/contract tests
-- [ ] Exception contract: `LanguageTagError` (⊂ `ValueError`) propagation + `Raises:` chain documentation (overview §A.2)
-- [ ] Rewire `LambLocaleType` (bind/result; width per F.2) and `device_info_type.py` (`_DEFAULT_LOCALE`, `convert_locale_or_default`, `__post_init__`) — boundary wrappers unchanged
-- [ ] Conditional: setting rename `LAMB_DEVICE_DEFAULT_LOCALE` → `LAMB_DEVICE_INFO_DEFAULT_LOCALE` (F.5, if approved)
-- [ ] Remove babel import (`locale_type.py:3`) and `VALID_SEPS` handling; update `lamb/settings.py`
-- [ ] Dependencies: `uv add langcodes`, `uv remove babel` — @developer, with explicit user approval (LMB-03M003/M004), after code green; clean up stale pyproject comments
-- [ ] @breaking-guard audit (ARCH-203; GUARD-001–004; exception surface per overview §A.2)
-- [ ] Migration guide + `docs/reference/types.md` + `docs/reference/settings.md` + custom-type snippet + CHANGELOG (DOC-201–204)
+- [x] Stakeholder confirmation of F.1–F.6 (§F — all approved 2026-12-16)
+- [x] Characterization tests locking current babel-engine behavior (DEV-004 — 70 tests; baseline recorded 2026-12-16)
+- [x] New `LambLocale` implementation (wrapper, constructor parse semantics + shim, `LanguageTagError` propagation) + unit/contract tests
+- [x] Exception contract: `LanguageTagError` (⊂ `ValueError`) propagation + `Raises:` chain documentation (overview §A.2)
+- [x] Rewire `LambLocaleType` (bind/result; width per F.2) and `device_info_type.py` (`_DEFAULT_LOCALE`, `convert_locale_or_default`, `__post_init__`) — boundary wrappers unchanged
+- [x] Setting rename `LAMB_DEVICE_DEFAULT_LOCALE` → `LAMB_DEVICE_INFO_DEFAULT_LOCALE` (F.5 — approved 2026-12-16)
+- [x] Remove babel import (`locale_type.py:3`) and `VALID_SEPS` handling; update `lamb/settings.py`
+- [x] Dependencies: `uv add langcodes`, `uv remove babel` — @developer, with explicit user approval (LMB-03M003/M004), after code green; clean up stale pyproject comments
+- [x] @breaking-guard audit (ARCH-203; GUARD-001–004; exception surface per overview §A.2) — COMPATIBLE-WITH-DISCLOSURES (2026-12-17; zero undocumented deviations; disclosures D-1/D-2/D-3 → §G.2)
+- [x] Migration guide + `docs/reference/types.md` + `docs/reference/settings.md` + custom-type snippet + CHANGELOG (DOC-201–204) — complete 2026-12-17 (@technical-writer)
 - [ ] Host coordination tasks (§J): Project Messenger, Project Databases, Project Special
 - [ ] Registry update on completion (`architecture/registry.md`)
 
@@ -305,7 +325,7 @@ Documentation will include:
 ## H. Success Metrics
 - [ ] Zero production 500s attributable to locale coverage gaps after v3.8 rollout (telemetry/log review)
 - [ ] Test suites green in CI: characterization (legacy contract, pre-refactor) + new unit/contract/integration suites
-- [ ] `ru-CY`-class tags parse, store in normalized BCP form, and hydrate without errors (integration test)
+- [x] `ru-CY`-class tags parse, store in normalized BCP form, and hydrate without errors (integration test) — e2e round-trip test added 2026-12-17 (`test_device_info_ru_cy_class_header_store_read_roundtrip`, green)
 - [ ] Host device-info mismatch noise (Project Messenger equality path) stays at baseline after upgrade
 - [ ] Migration guide + custom-type snippet published before release; @breaking-guard audit passed
 - [ ] Parse performance parity under caching (no per-request regression; benchmark note — langcodes instance caching + existing `lru_cache` hot path)
@@ -316,24 +336,24 @@ Documentation will include:
 
 | # | Question | Decision | Status |
 |---|----------|----------|--------|
-| F.1 | Public type shape (wrapper vs raw `Language`) | Thin wrapper (recommendation A) | ⏳ TBD |
-| F.2 | Column width for long BCP tags | No limit (stakeholder lean; recommendation A) | ⏳ TBD |
-| F.3 | `VALID_SEPS` lifecycle | Remove outright (recommendation A) | ⏳ TBD |
-| F.4 | Compat shim (`C`/`POSIX`/encoding suffixes) | Include (recommendation A) | ⏳ TBD |
-| F.5 | Setting rename `LAMB_DEVICE_DEFAULT_LOCALE` → `LAMB_DEVICE_INFO_DEFAULT_LOCALE` | Need discussion — facts in §F.5 | ⏳ TBD |
-| F.6 | Nearest-match locale resolution | Docs recipe now + follow-up path (recommendation C+A) | ⏳ TBD |
+| F.1 | Public type shape (wrapper vs raw `Language`) | Thin wrapper (option A) | ✅ Approved (2026-12-16) |
+| F.2 | Column width for long BCP tags | No limit (option A) | ✅ Approved (2026-12-16) |
+| F.3 | `VALID_SEPS` lifecycle | Remove outright (option A) | ✅ Approved (2026-12-16) |
+| F.4 | Compat shim (`C`/`POSIX`/encoding suffixes) | Include (option A) | ✅ Approved (2026-12-16) |
+| F.5 | Setting rename `LAMB_DEVICE_DEFAULT_LOCALE` → `LAMB_DEVICE_INFO_DEFAULT_LOCALE` | Rename now, no alias (option A) | ✅ Approved (2026-12-16) |
+| F.6 | Nearest-match locale resolution | Docs recipe now + follow-up path (option C+A) | ✅ Approved (2026-12-16) |
 
 > The DB read policy is **not** a decision point: the current working tree already implements graceful normalization; AP-009 preserves it (§D.4).
 
 ---
 
 ## J. Related Tasks
-- [ ] @test-engineer: characterization tests (DEV-004) against the current babel engine, including the verified coverage gaps: `convert_locale_or_default` direct tests (graceful fallback, `None`→default identity, lru_cache); import-time `_DEFAULT_LOCALE` parse/crash; **the motivating `ru-CY`/`ru_CY` failure on both read paths (currently untested)**; separator nondeterminism pinning; equality/hash + `DeviceInfo` dataclass equality; `process_bind_param` output format as contract; length-overflow dialect divergence (SQLite vs PG); variant & likely-subtag handling; actual outcomes of `iw`/`in`/`zh_TW`/`C`/`C.UTF-8` on babel (record, don't assume). Then: new unit/contract/integration suites for the langcodes implementation.
-- [ ] @developer: implementation per §G.3 (wrapper, constructor parse + shim, `LanguageTagError` contract, TypeDecorator/device_info rewire, settings); dependencies via `uv` with explicit user approval
-- [ ] @breaking-guard: compatibility audit (ARCH-203; GUARD-001–004; exception surface per overview §A.2) — mandatory (breaking)
-- [ ] @technical-writer: migration guide, custom-type snippet, `docs/reference/types.md` (+ stale `LocaleType` fix), `docs/reference/settings.md`, CHANGELOG (DOC-201–204)
+- [x] @test-engineer: characterization tests (DEV-004) against the current babel engine, including the verified coverage gaps: `convert_locale_or_default` direct tests (graceful fallback, `None`→default identity, lru_cache); import-time `_DEFAULT_LOCALE` parse/crash; **the motivating `ru-CY`/`ru_CY` failure on both read paths (currently untested)**; separator nondeterminism pinning; equality/hash + `DeviceInfo` dataclass equality; `process_bind_param` output format as contract; length-overflow dialect divergence (SQLite vs PG); variant & likely-subtag handling; actual outcomes of `iw`/`in`/`zh_TW`/`C`/`C.UTF-8` on babel (record, don't assume). Then: new unit/contract suites for the langcodes implementation (71 tests, green 2026-12-17); e2e/integration adaptation complete (2026-12-17): wire-flip asserts, settings-name refs, ru-CY round-trip (§H#3) — e2e 10 passed, integration 10 passed, unit 1367 passed / 1 skipped, ruff clean.
+- [x] @developer: implementation per §G.3 (wrapper, constructor parse + shim, `LanguageTagError` contract, TypeDecorator/device_info rewire, settings); dependencies via `uv` with explicit user approval
+- [x] @breaking-guard: compatibility audit (ARCH-203; GUARD-001–004; exception surface per overview §A.2) — mandatory (breaking) → COMPATIBLE-WITH-DISCLOSURES (2026-12-17)
+- [x] @technical-writer: migration guide, custom-type snippet, `docs/reference/types.md` (+ stale `LocaleType` fix), `docs/reference/settings.md`, CHANGELOG (DOC-201–204) — complete 2026-12-17
 - [ ] Host coordination: Project Messenger (`normalize_language` adaptation, equality validation, OpenAPI examples); Project Databases (leftover `VALID_SEPS` unused, stored-value change on dash headers); Project Special (Kafka serializer validation, varchar width)
-- [ ] Nearest-match feature — decision F.6 (docs recipe / first-party helper / follow-up proposal; langcodes `broader_tags` / `closest_supported_match` / `tag_distance`)
+- [x] Nearest-match feature — F.6 decided (2026-12-16): docs recipe delivered (langcodes `broader_tags` / `closest_supported_match` / `tag_distance` with host-provided target set) in `docs/guides/custom-locale-types.md`; follow-up proposal if a first-party helper proves worthwhile
 - Related: AP-002 (lamb/utils refactor — `normalize_language` synergy), AP-007 (v3.8 slot precedent), AP-008 (Implemented; docstring/exception-chain conventions per overview §A.1–A.2), AP-010 (same v3.8 train — `ScalarCoercible` re-base of `LambLocaleType`: coordinate implementation order; its `db_events_log` removal will require a wording fix of the Appendix B.1 citation)
 
 ---
@@ -347,7 +367,7 @@ Vladimir Konev & Principal Python Framework Architect
 15 December 2026
 
 ### K.3 Last Updated
-15 December 2026
+17 December 2026
 
 ---
 
@@ -418,6 +438,8 @@ lamb-template: settings + middleware only. esc-translate: no usage. `langcodes` 
 - Unverified cells (data-dependent, pickle `global.dat`): outcomes of `parse('iw')`, `parse('in')`, `parse('zh_TW')` rescue paths — pin empirically during characterization, do not assume.
 
 ### C.3 Custom-type recipe (documentation snippet sketch — lands in `docs/` per G.2)
+
+**Final recipe (authoritative):** `docs/guides/custom-locale-types.md` (2026-12-17) — refined from this sketch (adds `response_encode()` to the host locale class and an explicit `super().__post_init__()` call; source-verified against langcodes 3.5.1). The sketch below is kept as the design record.
 ```python
 # Host-side custom locale type + DeviceInfo/DeviceInfoType subclasses (sketch).
 # Any implementation is allowed — babel subclass, dataclass, wrapper.

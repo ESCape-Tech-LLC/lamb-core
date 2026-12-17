@@ -112,7 +112,7 @@ class TestDeviceInfoSqliteRoundtrip:
             raw_result = await session.execute(sa.select(sa.cast(_device_info_sqlite.c.device_info, sa.String)))
             raw_stored = raw_result.scalar_one()
             assert isinstance(raw_stored, str)
-            assert json.loads(raw_stored)["device_locale"] == locale
+            assert json.loads(raw_stored)["device_locale"] == locale.replace("_", "-")  # BCP 47 wire form (AP-009)
 
             # Typed read: process_result_value -> json.loads -> DeviceInfo(...)
             # with __post_init__ re-parsing the stored locale string
@@ -121,7 +121,7 @@ class TestDeviceInfoSqliteRoundtrip:
 
         assert isinstance(stored, DeviceInfo)
         assert isinstance(stored.device_locale, LambLocale)
-        assert str(stored.device_locale) == locale
+        assert str(stored.device_locale) == locale.replace("_", "-")  # BCP 47 wire form (AP-009)
         assert stored.device_family == "iPhone"
         assert stored.device_platform == "ios"
         assert stored.app_build == 42
