@@ -5,17 +5,6 @@ permissions:
   - action: edit
     resource: "tests/**"
     effect: allow
-  # Test infra scripts are stabilized: edits require confirmation (write-then-
-  # execute escalation channel, audit 2026-12-14 Finding 1); execution stays
-  # frictionless via `./scripts/*` below (TEST-101 lifecycle restarts).
-  - action: edit
-    resource: "scripts/**"
-    effect: ask
-  # Same write-then-execute vector via compose edits (Finding 2); routine
-  # `docker compose ... ps/logs/exec` remains allowed below.
-  - action: edit
-    resource: "docker-compose.test.yml"
-    effect: ask
   - action: edit
     resource: "tmp_docs/test-engineer/**"
     effect: allow
@@ -29,27 +18,28 @@ permissions:
   - action: shell
     resource: "uv run pytest *"
     effect: allow
+  
+  # folder specific
   - action: shell
     resource: "uv run ruff check tests*"
     effect: allow
   - action: shell
     resource: "uv run ruff check --fix tests*"
     effect: allow
-  # Cross-scope guard (last match wins): a ruff command carrying a ` lamb`
-  # path token prompts instead of silently crossing into developer scope
-  # (TEST-202); root baseline `uv run ruff *` prompts unlisted forms.
   - action: shell
-    resource: "uv run ruff * lamb*"
-    effect: ask
-  - action: shell
-    resource: "uv run coverage *"
+    resource: "uv run ruff format --check tests*"
     effect: allow
+
+  # devops
+  - action: edit
+    resource: "docker-compose.test.yml"
+    effect: ask
+  - action: edit
+    resource: "scripts/*"
+    effect: ask
   - action: shell
     resource: "docker compose -f docker-compose.test.yml *"
     effect: allow
-  # Intentionally allowed (audit 2026-12-14): the test engineer must restart
-  # test infra (TEST-101); the write-then-execute vector is gated by the
-  # `scripts/**` edit rule above, not by execution.
   - action: shell
     resource: "./scripts/*"
     effect: allow
@@ -61,9 +51,20 @@ permissions:
   - action: shell
     resource: "uv remove *"
     effect: ask
+  - action: edit
+    resource: "pyproject.toml"
+    effect: ask
+  - action: edit
+    resource: "bump.sh"
+    effect: ask
 
   - action: subagent
     resource: "*"
+    effect: allow
+
+  # role specific
+  - action: shell
+    resource: "uv run coverage *"
     effect: allow
 ---
 

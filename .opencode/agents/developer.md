@@ -8,22 +8,18 @@ permissions:
   - action: edit
     resource: "tmp_docs/developer/**"
     effect: allow
-  # pyproject.toml: non-dependency config only (ruff/pytest/build settings);
-  # dependencies exclusively via `uv add` / `uv remove` (LMB-03M003, ask);
-  # version bumps: LMB-01M002
-  - action: edit
-    resource: "pyproject.toml"
-    effect: ask
 
+  # Note: `grep`/`rg`/`tee` intentionally NOT allowed (protect .env from
+  # exfiltration; tee = write-bypass around edit permissions) —
+  # use native pytest flags: -q, --tb=short, -x, -k
   - action: shell
     resource: "uv run pytest"
     effect: allow
   - action: shell
     resource: "uv run pytest *"
     effect: allow
-  - action: shell
-    resource: "uv run ruff check ."
-    effect: allow
+  
+  # folder specific
   - action: shell
     resource: "uv run ruff check lamb*"
     effect: allow
@@ -31,21 +27,16 @@ permissions:
     resource: "uv run ruff check --fix lamb*"
     effect: allow
   - action: shell
-    resource: "uv run ruff format --check ."
+    resource: "uv run ruff format --check lamb*"
     effect: allow
-  # Cross-scope guard (last match wins): a ruff command carrying a ` tests`
-  # path token prompts instead of silently crossing into test-engineer scope
-  # (DEV-301); root baseline `uv run ruff *` prompts unlisted forms.
-  - action: shell
-    resource: "uv run ruff * tests*"
+
+  # devops
+  - action: edit
+    resource: "docker-compose.test.yml"
     effect: ask
-  - action: shell
-    resource: "uv run maturin develop *"
-    effect: allow
-  - action: shell
-    resource: "cargo test *"
-    effect: allow
-    
+  - action: edit
+    resource: "scripts/*"
+    effect: ask
   - action: shell
     resource: "docker compose -f docker-compose.test.yml *"
     effect: allow
@@ -60,9 +51,23 @@ permissions:
   - action: shell
     resource: "uv remove *"
     effect: ask
+  - action: edit
+    resource: "pyproject.toml"
+    effect: ask
+  - action: edit
+    resource: "bump.sh"
+    effect: ask
 
   - action: subagent
     resource: "*"
+    effect: allow
+
+  # role specific
+  - action: shell
+    resource: "uv run maturin develop *"
+    effect: allow
+  - action: shell
+    resource: "cargo test *"
     effect: allow
 ---
 
