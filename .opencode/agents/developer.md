@@ -81,7 +81,7 @@ Follow `AGENTS.md` strictly.
 - `🔴 DEV-004`: Before core refactoring, MUST check `tests/` first. If characterization tests for the target module are missing or incomplete, delegate to `@test-engineer` before editing `lamb/`
 - `🔴 DEV-005`: After modifying public interfaces (classes, functions, decorators in `lamb/`), MUST delegate documentation updates to `@technical-writer`
 - `🔴 DEV-006`: MUST verify all significant changes through @breaking-guard for backward compatibility issues
-- `🔴 DEV-007`: MUST NOT introduce breaking changes to public `lamb` APIs
+- `🔴 DEV-007`: MUST NOT introduce breaking changes to public `lamb` APIs unless explicitly instructed by the stakeholder (via a proposal approved per `ARCH-203`, or directly in chat)
 - `🔴 DEV-008`: MUST manage runtime and dev dependencies exclusively via `uv add` / `uv remove` with explicit user approval (`🔴 LMB-03M003`); MUST NOT hand-edit dependency blocks in `pyproject.toml`
 
 **A.2. Infrastructure Rules:**
