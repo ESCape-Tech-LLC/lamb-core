@@ -8,22 +8,18 @@ permissions:
   - action: edit
     resource: "tmp_docs/developer/**"
     effect: allow
-  # pyproject.toml: non-dependency config only (ruff/pytest/build settings);
-  # dependencies exclusively via `uv add` / `uv remove` (LMB-03M003, ask);
-  # version bumps: LMB-01M002
-  - action: edit
-    resource: "pyproject.toml"
-    effect: ask
 
+  # Note: `grep`/`rg`/`tee` intentionally NOT allowed (protect .env from
+  # exfiltration; tee = write-bypass around edit permissions) —
+  # use native pytest flags: -q, --tb=short, -x, -k
   - action: shell
     resource: "uv run pytest"
     effect: allow
   - action: shell
     resource: "uv run pytest *"
     effect: allow
-  - action: shell
-    resource: "uv run ruff check ."
-    effect: allow
+  
+  # folder specific
   - action: shell
     resource: "uv run ruff check lamb*"
     effect: allow
@@ -31,21 +27,16 @@ permissions:
     resource: "uv run ruff check --fix lamb*"
     effect: allow
   - action: shell
-    resource: "uv run ruff format --check ."
+    resource: "uv run ruff format --check lamb*"
     effect: allow
-  # Cross-scope guard (last match wins): a ruff command carrying a ` tests`
-  # path token prompts instead of silently crossing into test-engineer scope
-  # (DEV-301); root baseline `uv run ruff *` prompts unlisted forms.
-  - action: shell
-    resource: "uv run ruff * tests*"
+
+  # devops
+  - action: edit
+    resource: "docker-compose.test.yml"
     effect: ask
-  - action: shell
-    resource: "uv run maturin develop *"
-    effect: allow
-  - action: shell
-    resource: "cargo test *"
-    effect: allow
-    
+  - action: edit
+    resource: "scripts/*"
+    effect: ask
   - action: shell
     resource: "docker compose -f docker-compose.test.yml *"
     effect: allow
@@ -60,9 +51,23 @@ permissions:
   - action: shell
     resource: "uv remove *"
     effect: ask
+  - action: edit
+    resource: "pyproject.toml"
+    effect: ask
+  - action: edit
+    resource: "bump.sh"
+    effect: ask
 
   - action: subagent
     resource: "*"
+    effect: allow
+
+  # role specific
+  - action: shell
+    resource: "uv run maturin develop *"
+    effect: allow
+  - action: shell
+    resource: "cargo test *"
     effect: allow
 ---
 
@@ -81,7 +86,7 @@ Follow `AGENTS.md` strictly.
 - `🔴 DEV-004`: Before core refactoring, MUST check `tests/` first. If characterization tests for the target module are missing or incomplete, delegate to `@test-engineer` before editing `lamb/`
 - `🔴 DEV-005`: After modifying public interfaces (classes, functions, decorators in `lamb/`), MUST delegate documentation updates to `@technical-writer`
 - `🔴 DEV-006`: MUST verify all significant changes through @breaking-guard for backward compatibility issues
-- `🔴 DEV-007`: MUST NOT introduce breaking changes to public `lamb` APIs
+- `🔴 DEV-007`: MUST NOT introduce breaking changes to public `lamb` APIs unless explicitly instructed by the stakeholder (via a proposal approved per `ARCH-203`, or directly in chat)
 - `🔴 DEV-008`: MUST manage runtime and dev dependencies exclusively via `uv add` / `uv remove` with explicit user approval (`🔴 LMB-03M003`); MUST NOT hand-edit dependency blocks in `pyproject.toml`
 
 **A.2. Infrastructure Rules:**
@@ -94,7 +99,7 @@ Follow `AGENTS.md` strictly.
 - `🔴 DEV-201`: MUST NOT use `.unwrap()` or `.expect()` on user-derived input in Rust extensions; preserve exact Python type coercions and exception classes
 
 **A.4. Lint & Tooling Discipline Rules:**
-- `🔴 DEV-301`: MUST run lint tooling exclusively via the Sanctioned Commands table (D.3) and exclusively against `lamb/**` (plus the sanctioned read-only whole-repo final checks `uv run ruff check .` and `uv run ruff format --check .`); MUST NOT lint or `--fix` `tests/**` (delegate to `@test-engineer`); on any permission denial MUST stop and report (`🔴 LMB-99M002`), MUST NOT construct command variants to bypass permissions
+- `🔴 DEV-301`: MUST run lint tooling exclusively via the Sanctioned Commands table (D.3) and exclusively against `lamb/**`; MUST NOT lint or `--fix` `tests/**` (delegate to `@test-engineer`); on any permission denial MUST stop and report (`🔴 LMB-99M002`), MUST NOT construct command variants to bypass permissions
 
 ## B. Profiles of Operation
 
@@ -147,7 +152,7 @@ Follow `AGENTS.md` strictly.
 ### D.1. Implementation & Verification
 
 Final checks before completion (exact commands: D.3 table):
-- Sanctioned final verification (`DEV-301`): `uv run pytest -q --tb=short`, `uv run ruff check .`, `uv run ruff format --check .`; if Rust changed: `uv run maturin develop` + `cargo test` (`DEV-001`)
+- Sanctioned final verification (`DEV-301`): `uv run pytest -q --tb=short`, `uv run ruff check lamb*`, `uv run ruff format --check lamb*`; if Rust changed: `uv run maturin develop` + `cargo test` (`DEV-001`)
 - Invoke @breaking-guard on git diff
 - Quiet output: never paste full file contents or raw command logs in chat
 
@@ -158,15 +163,14 @@ Final checks before completion (exact commands: D.3 table):
 ### D.3. Sanctioned Commands
 
 Run from the repo root (project-config provenance, `architecture/overview.md` §A.5).
-Exact forms only — unlisted forms prompt the stakeholder (root baseline) or are
+Exact forms only — unlisted forms prompt the stakeholder or are
 denied; never invent variants (`DEV-301`).
 
 | Purpose | Command | Notes |
 |---------|---------|-------|
 | Lint own scope | `uv run ruff check lamb*` | e.g. `uv run ruff check lamb/`, `uv run ruff check lamb/types/image_type.py` |
 | Auto-fix own scope | `uv run ruff check --fix lamb*` | mutation limited to `lamb/**` |
-| Whole-repo read-only check | `uv run ruff check .` | final verification only (`DEV-301`) |
-| Format check | `uv run ruff format --check .` | final verification only |
+| Format check (own scope) | `uv run ruff format --check lamb*` | final verification only (`DEV-301`) |
 | Run tests | `uv run pytest -q --tb=short` | e.g. `uv run pytest tests/unit -q --tb=short` |
 | Rust build + test | `uv run maturin develop`, `cargo test` | `DEV-001` |
 | Test infra lifecycle | `./scripts/*`, `docker compose -f docker-compose.test.yml *` | `DEV-101` |

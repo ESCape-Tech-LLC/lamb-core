@@ -26,11 +26,12 @@ All Lamb settings are configured in your Django `settings.py`.
 | `LAMB_DEVICE_INFO_HEADER_APP_VERSION` | HTTP header name for app version | `"HTTP_X_LAMB_APP_VERSION"` | `"HTTP_X_MYAPP_VERSION"` |
 | `LAMB_DEVICE_INFO_HEADER_APP_BUILD` | HTTP header name for app build | `"HTTP_X_LAMB_APP_BUILD"` | `"HTTP_X_MYAPP_BUILD"` |
 | `LAMB_DEVICE_INFO_HEADER_APP_ID` | HTTP header name for app ID | `"HTTP_X_LAMB_APP_ID"` | `"HTTP_X_MYAPP_ID"` |
-| `LAMB_DEVICE_INFO_LOCALE_VALID_SEPS` | Valid separators for locale values (e.g., `en_US` or `en-US`) | `("_", "-")` | `("_", "-")` |
-| `LAMB_DEVICE_DEFAULT_LOCALE` | Default locale when not provided | `"en_US"` | `"en_GB"` |
+| `LAMB_DEVICE_INFO_DEFAULT_LOCALE` | Default locale when not provided | `"en_US"` | `"en_GB"` |
 | `LAMB_DEVICE_INFO_CLASS` | Class path for device info object | `"lamb.types.device_info_type.DeviceInfo"` | `"myapp.types.MyDeviceInfo"` |
 | `LAMB_DEVICE_INFO_COLLECT_IP` | Enable/disable IP collection | `True` | `False` |
 | `LAMB_DEVICE_INFO_COLLECT_GEO` | Enable/disable GeoIP collection | `True` | `False` |
+
+> **Note (v3.8):** `LAMB_DEVICE_DEFAULT_LOCALE` was renamed to `LAMB_DEVICE_INFO_DEFAULT_LOCALE` — **no alias**: a host keeping the old name silently loses its custom default (Django tolerates unknown settings; lamb falls back to `"en_US"`). One-line fix: rename the setting. `LAMB_DEVICE_INFO_LOCALE_VALID_SEPS` was removed — leftover host settings are unused but harmless. Details: [Migration guide](../guides/migration-v3.8.md).
 
 ## GeoIP Settings
 

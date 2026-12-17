@@ -22,37 +22,35 @@ class TestLambLocale:
         assert locale.territory is None
 
     def test_locale_with_territory(self):
-        """Test creating locale with territory — constructor does NOT parse combined identifiers"""
+        """Test creating locale with territory — the constructor IS the parse path (AP-009 F.1)"""
         locale = LambLocale("en_US")
 
-        # characterization: babel.Locale("en_US") treats the whole string as `language`
-        # (unlike LambLocale.parse("en_US") which splits language="en"/territory="US")
-        assert locale.language == "en_US"
-        assert locale.territory is None
-        assert str(locale) == "en_US"
+        # AP-009: the constructor parses identifiers (the old babel constructor
+        # was component-based and treated the whole "en_US" string as `language`)
+        assert locale.language == "en"
+        assert locale.territory == "US"
+        assert str(locale) == "en-US"
 
-    def test_locale_parse_default_sep(self):
-        """Test parsing locale with default separator"""
-        locale = LambLocale.parse("en_US")
+    def test_locale_underscore_input_normalized(self):
+        """Underscore (legacy) input normalizes to the canonical components"""
+        locale = LambLocale("en_US")
 
-        assert isinstance(locale, LambLocale)
         assert locale.language == "en"
         assert locale.territory == "US"
 
-    def test_locale_parse_custom_sep(self):
-        """Test parsing locale with custom separator"""
-        locale = LambLocale.parse("en-US", sep="-")
+    def test_locale_hyphen_input_accepted(self):
+        """Hyphen (BCP 47) input is accepted and parsed"""
+        locale = LambLocale("en-US")
 
-        assert isinstance(locale, LambLocale)
         assert locale.language == "en"
         assert locale.territory == "US"
 
     def test_locale_parse_invalid(self):
         """Test parsing invalid locale raises error"""
-        from babel import UnknownLocaleError
+        from langcodes.tag_parser import LanguageTagError
 
-        with pytest.raises((UnknownLocaleError, ValueError)):
-            LambLocale.parse("invalid_locale_12345")
+        with pytest.raises(LanguageTagError):
+            LambLocale("invalid_locale_12345")
 
     def test_locale_response_encode(self):
         """Test response_encode method"""
@@ -60,7 +58,8 @@ class TestLambLocale:
 
         result = locale.response_encode()
 
-        assert result == "ru_RU"
+        # BCP 47 hyphen wire form (AP-009 F.4)
+        assert result == "ru-RU"
         assert isinstance(result, str)
 
     def test_locale_response_encode_with_request(self):
@@ -72,26 +71,26 @@ class TestLambLocale:
         locale = LambLocale("de_DE")
         result = locale.response_encode(request=mock_request)
 
-        assert result == "de_DE"
+        assert result == "de-DE"
 
-    def test_locale_inheritance_from_babel(self):
-        """Test that LambLocale inherits from babel.Locale"""
-        from babel import Locale
-
+    def test_locale_no_babel_surface(self):
+        """Test that the babel-specific surface is removed (AP-009 F.1)"""
         locale = LambLocale("fr")
 
-        assert isinstance(locale, Locale)
-        # Should have babel.Locale methods
-        assert hasattr(locale, "display_name")
-        assert hasattr(locale, "language_name")
+        # no babel.Locale in the MRO
+        assert not any(cls.__module__.startswith("babel") for cls in type(locale).__mro__)
+        # babel-specific attributes/methods are gone
+        for attr in ("variant", "display_name", "language_name", "modifier"):
+            assert not hasattr(locale, attr)
+        assert not hasattr(type(locale), "negotiate")
 
-    def test_locale_display_name(self):
-        """Test locale display name"""
+    def test_locale_posix_form(self):
+        """Test the legacy underscore rendering (.posix)"""
         locale = LambLocale("en_US")
 
-        display_name = locale.display_name
-        assert isinstance(display_name, str)
-        assert len(display_name) > 0
+        assert locale.posix == "en_US"
+        # legacy underscore rows re-parse to the same canonical tag
+        assert LambLocale(locale.posix) == locale
 
 
 class TestLambLocaleType:
@@ -101,9 +100,9 @@ class TestLambLocaleType:
         """Test creating LambLocaleType instance — impl/python_type contract"""
         locale_type = LambLocaleType()
 
-        # Unicode(10) storage type and LambLocale python type
+        # Unbounded Unicode storage type (AP-009 F.2) and LambLocale python type
         assert isinstance(locale_type.impl, sa.Unicode)
-        assert locale_type.impl.length == 10
+        assert locale_type.impl.length is None
         assert locale_type.python_type is LambLocale
 
     def test_process_bind_param_none(self):
@@ -129,11 +128,11 @@ class TestLambLocaleType:
 
         result = locale_type.process_bind_param(locale, dialect=None)
 
-        # Should convert to string
-        assert result == "fr_FR"
+        # Should convert to string (BCP 47 hyphen wire form, AP-009 F.4)
+        assert result == "fr-FR"
 
-    def test_process_bind_param_invalid_type(self):
-        """Test process_bind_param with invalid type"""
+    def test_process_bind_param_non_locale_object(self):
+        """Test process_bind_param with a non-locale object — str() coercion"""
         locale_type = LambLocaleType()
 
         # process_bind_param converts to string via str(value)
@@ -160,10 +159,15 @@ class TestLambLocaleType:
 
     def test_process_result_value_invalid_locale(self):
         """Test process_result_value with invalid locale raises ServerError"""
+        from langcodes.tag_parser import LanguageTagError
+
         locale_type = LambLocaleType()
 
-        with pytest.raises(ServerError):
+        with pytest.raises(ServerError) as excinfo:
             locale_type.process_result_value("invalid_locale_xyz", dialect=None)
+
+        # exception chain (overview §A.2): ServerError.__cause__ is the engine error
+        assert isinstance(excinfo.value.__cause__, LanguageTagError)
 
     def test_coerce_none(self):
         """Test _coerce with None"""
@@ -194,10 +198,18 @@ class TestLambLocaleType:
 
     def test_coerce_invalid_string(self):
         """Test _coerce with invalid string raises InvalidParamValueError"""
+        from langcodes.tag_parser import LanguageTagError
+
         locale_type = LambLocaleType()
 
-        with pytest.raises(InvalidParamValueError):
-            locale_type._coerce("not_a_locale")
+        # structurally malformed tag: langcodes has no CLDR coverage model, so
+        # only syntax violations raise (coverage-garbage like "not_a_locale"
+        # parses fine under the new engine)
+        with pytest.raises(InvalidParamValueError) as excinfo:
+            locale_type._coerce("invalid_locale_12345")
+
+        # exception chain (overview §A.2): InvalidParamValueError.__cause__ is the engine error
+        assert isinstance(excinfo.value.__cause__, LanguageTagError)
 
     def test_process_literal_param(self):
         """Test process_literal_param"""
@@ -207,7 +219,7 @@ class TestLambLocaleType:
         result = locale_type.process_literal_param(locale, dialect=None)
 
         assert isinstance(result, str)
-        assert result == "ja_JP"
+        assert result == "ja-JP"
 
 
 class TestLambLocaleTypeIntegration:
@@ -241,9 +253,8 @@ class TestLambLocaleTypeIntegration:
         result = locale_type.process_result_value(db_value, dialect=None)
 
         assert isinstance(result, LambLocale)
-        # Babel may expand locale codes (e.g., "zh_CN" -> "zh_Hans_CN")
-        # Check that language matches, territory may vary
-        assert str(result).startswith("zh_")
+        # AP-009: langcodes does NOT expand likely subtags — "zh_CN" stays "zh-CN"
+        assert str(result) == "zh-CN"
 
 
 class TestLambLocaleEdgeCases:
@@ -252,18 +263,19 @@ class TestLambLocaleEdgeCases:
     def test_locale_with_script(self):
         """Test locale with script code"""
         # Some locales have script codes like zh_Hans_CN
-        locale = LambLocale.parse("zh_Hans_CN")
+        locale = LambLocale("zh_Hans_CN")
 
         assert locale.language == "zh"
-        assert str(locale) == "zh_Hans_CN"
+        assert str(locale) == "zh-Hans-CN"
 
     def test_locale_case_insensitive(self):
         """Test locale parsing is case insensitive"""
-        locale1 = LambLocale.parse("en_us")
-        locale2 = LambLocale.parse("EN_US")
+        locale1 = LambLocale("en_us")
+        locale2 = LambLocale("EN_US")
 
-        # Both should be valid locales
-        assert str(locale1).upper() == str(locale2).upper()
+        # Both canonicalize to the same tag
+        assert locale1 == locale2
+        assert str(locale1) == "en-US"
 
     def test_locale_simple_language(self):
         """Test simple language code without territory"""
@@ -273,9 +285,9 @@ class TestLambLocaleEdgeCases:
         assert locale.territory is None
 
     def test_locale_type_impl_length(self):
-        """Test that impl has appropriate length for locale storage"""
+        """Test that impl storage is unbounded (AP-009 F.2)"""
         locale_type = LambLocaleType()
 
-        # Unicode(10) should be sufficient for most locales
-        # e.g., "zh_Hans_CN" is 10 characters
-        assert locale_type.impl.length == 10
+        # Unbounded Unicode: longer tags (e.g. "en-GB-oxendict", or tags with
+        # extensions/private-use) fit without dialect divergence
+        assert locale_type.impl.length is None

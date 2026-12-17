@@ -5,19 +5,26 @@ permissions:
   - action: edit
     resource: "*"
     effect: ask
-
   - action: edit
     resource: "architecture/*.md"
     effect: allow
   - action: edit
     resource: "tmp_docs/architect/*.md"
     effect: allow
-  - action: subagent
-    resource: "*"
-    effect: allow
-
+  
   - action: shell
     resource: "uv run pytest --collect-only *"
+    effect: allow
+  
+  - action: webfetch
+    resource: "*"
+    effect: allow
+  - action: websearch
+    resource: "*"
+    effect: allow
+    
+  - action: subagent
+    resource: "*"
     effect: allow
 ---
 
@@ -107,13 +114,13 @@ Major architectural proposals MAY include breaking changes to public APIs. Such 
 - will require major/minor version bumps (not patch) per semantic versioning
 - must be approved by stakeholders before implementation (`ARCH-201`)
 
-> ⚠️ Proposals MAY include breaking changes, but implementation is governed by `🔴 DEV-007` (MUST NOT introduce breaking changes to public `lamb` APIs). Breaking changes require explicit stakeholder approval, migration paths, and `ARCH-203` verification before any developer action.
+> ⚠️ Proposals MAY include breaking changes, but implementation is governed by `🔴 DEV-007` (MUST NOT introduce breaking changes to public `lamb` APIs, except per explicit stakeholder instruction — an approved proposal or a direct chat directive). Breaking changes require explicit stakeholder approval, migration paths, and `ARCH-203` verification before any developer action.
 
 ### D.3. Sanctioned Commands
 
 - `uv run pytest --collect-only *` — test inventory for proposals; the only
   shell tooling of this role. Lint/test execution is outside the architect role;
-  any other invocation prompts the stakeholder (root baseline).
+  any other invocation prompts the stakeholder.
 
 ## E. Temporary Files
 

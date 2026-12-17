@@ -43,18 +43,19 @@ if [ -f "$CHANGELOG_FILE" ]; then
     sed -i.bak "s/## \[Unreleased\]/## [$NEW_VERSION] - $TODAY/" "$CHANGELOG_FILE"
     rm -f "${CHANGELOG_FILE}.bak"
     
-    # Добавляем новую пустую Unreleased секцию в начало (после # Changelog)
-    TEMP_FILE=$(mktemp)
-    {
-        echo "# Changelog"
-        echo ""
-        echo "## [Unreleased]"
-        echo ""
-        echo "---"
-        # Удаляем старый # Changelog из остального контента
-        sed '1d' "$CHANGELOG_FILE"
-    } > "$TEMP_FILE"
-    mv "$TEMP_FILE" "$CHANGELOG_FILE"
+    # [2026-12-17] Отключено: новая пустая Unreleased-секция больше не добавляется (релиз на master без Unreleased). Закомментировано для возможности отката.
+    # # Добавляем новую пустую Unreleased секцию в начало (после # Changelog)
+    # TEMP_FILE=$(mktemp)
+    # {
+    #     echo "# Changelog"
+    #     echo ""
+    #     echo "## [Unreleased]"
+    #     echo ""
+    #     echo "---"
+    #     # Удаляем старый # Changelog из остального контента
+    #     sed '1d' "$CHANGELOG_FILE"
+    # } > "$TEMP_FILE"
+    # mv "$TEMP_FILE" "$CHANGELOG_FILE"
     
     echo "✅ CHANGELOG.md updated"
 else
@@ -70,9 +71,11 @@ git commit -m "docs: prepare changelog for v$NEW_VERSION"
 echo "🔧 Running bump-my-version..."
 uvx bump-my-version bump "$BUMP_PART"
 
-# 6. Push
-echo "📤 Pushing changes..."
-git push
-git push --tags
+# [2026-12-17] Отключено: push выполняется вручную. Раскомментировать для возврата автоpush.
+# # 6. Push
+# echo "📤 Pushing changes..."
+# git push
+# git push --tags
+echo "👉 Push manually: git push && git push --tags"
 
 echo "✅ Done! $CURRENT_VERSION → $NEW_VERSION"

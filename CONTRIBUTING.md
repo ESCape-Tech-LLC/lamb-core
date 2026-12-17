@@ -206,6 +206,104 @@ Reviewers focus on:
 - Documentation completeness
 - Security implications
 
+## Release Process (Temporary — Manual)
+
+> ⚠️ **Temporary instruction** describing the current manual release flow.
+> No GitHub Actions or other automation is involved — every step below is
+> performed by hand by a maintainer. Do not run these commands from AI agents
+> (`🔴 LMB-01M001`, `🔴 LMB-01M002`).
+
+### Preconditions
+
+1. Working tree is clean; `master` is up to date with `origin`.
+2. All changes intended for the release are merged into `master`
+   (feature branches / `dev`).
+3. The `## [Unreleased]` section of `CHANGELOG.md` is filled in for this
+   release (use the `@lamb-changelog-collect` skill in finalize mode — see
+   [Update CHANGELOG](#5-update-changelog)).
+4. Version sources agree before the bump: `VERSION`, `lamb/__init__.py`,
+   `pyproject.toml` `[project].version`, and `[tool.bumpversion].current_version`
+   all hold the same value.
+
+> **Known issue:** `bump.sh` / `bump-my-version` updates only `VERSION` and
+> `lamb/__init__.py` (see `[tool.bumpversion].files` in `pyproject.toml`);
+> `[project].version` in `pyproject.toml` is **not** updated automatically.
+> Step 3 below covers the manual fix.
+
+### Steps
+
+1. **Checkout and update `master`.** `bump.sh` commits directly but no longer
+   pushes, so the manual push in step 3 must happen on an up-to-date `master`
+   with push access.
+2. **Run the bump:** `./bump.sh patch|minor|major`. The script:
+   - renames `## [Unreleased]` → `## [X.Y.Z] - <date>` in `CHANGELOG.md`
+     (it does NOT create a new Unreleased section);
+   - commits the changelog (`docs: prepare changelog for vX.Y.Z`);
+   - bumps `VERSION` and `lamb/__init__.py`, creates the bump commit and the
+     `vX.Y.Z` tag;
+   - does not push — push is manual (step 3).
+3. **Manual follow-up on `master`:**
+   - set `[project].version` in `pyproject.toml` to the new version (the
+     script does not touch it); commit as
+     `fix: sync pyproject version for vX.Y.Z`;
+   - push manually: `git push && git push --tags`.
+4. **Verify the release state:** the `vX.Y.Z` tag exists and points at the bump
+   commit; `VERSION`, `lamb/__init__.py`, and `pyproject.toml` agree.
+5. **Distribution:** the library is consumed directly from the git URL at tag
+   `vX.Y.Z`; there is no package-registry publish step.
+6. **Reverse-merge `master` → `dev`** (keeps `dev` as the long-lived
+   integration branch):
+   - merge `master` into `dev`; expect a conflict at the top of
+     `CHANGELOG.md` (master no longer carries any Unreleased section);
+   - resolution recipe: keep `dev`'s `## [Unreleased]` entries (they are not
+     released yet), keep `master`'s `## [X.Y.Z] - <date>` section below them.
+     Resulting order: `# Changelog` → `## [Unreleased]` (dev entries) →
+     `## [X.Y.Z] - <date>` → older sections;
+   - `dev` continues accumulating changes under its own Unreleased section.
+
+> **Note (next release cycle):** after the first release, `master` carries no
+> `## [Unreleased]` section. Restoring it requires merging `dev` → `master`,
+> which will conflict at the top of `CHANGELOG.md` as well; the resolution is
+> symmetric: keep `master`'s released `## [X.Y.Z] - <date>` section and
+> `dev`'s `## [Unreleased]` entries above it. The `## [Unreleased]` section
+> MUST exist on `master` before running `bump.sh` (Precondition #3) —
+> otherwise the script's changelog step produces no changes.
+
+### End-to-end example
+
+```bash
+# 0. Preconditions: clean tree, master up to date, Unreleased filled in
+git checkout master
+git pull origin master
+cat VERSION  # e.g. 3.7.4 — must match lamb/__init__.py and pyproject [project].version
+
+# 1. Bump (creates commits + tag; push is NOT automatic)
+./bump.sh minor  # patch | minor | major
+
+# 2. Sync [project].version in pyproject.toml (bump-my-version does not touch it)
+#    version = "3.8.0"
+git add pyproject.toml
+git commit -m "fix: sync pyproject version for v3.8.0"
+
+# 3. Push manually (commits + tags)
+git push && git push --tags
+
+# 4. Verify
+git describe --tags --abbrev=0  # expect: v3.8.0 (tag is on the bump commit, not HEAD)
+cat VERSION; grep __version__ lamb/__init__.py; grep -E '^version' pyproject.toml
+
+# 5. Reverse-merge master into dev (dev stays the integration branch)
+git checkout dev
+git pull origin dev
+git merge master
+#    CHANGELOG.md conflict at the top — resolution:
+#    - keep dev's ## [Unreleased] entries (unreleased work continues on dev)
+#    - keep master's ## [3.8.0] - <date> section
+git add CHANGELOG.md
+git commit
+git push origin dev
+```
+
 ## Rust (PyO3) Development
 
 For performance-critical code, modules may be ported to Rust using PyO3 and maturin:

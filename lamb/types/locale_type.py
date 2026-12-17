@@ -1,7 +1,5 @@
-import logging
-
-import babel
-from django.conf import settings
+from langcodes import Language
+from langcodes.tag_parser import LanguageTagError
 from sqlalchemy import types
 from sqlalchemy_utils.types.scalar_coercible import ScalarCoercible
 
@@ -10,48 +8,128 @@ from lamb.json.mixins import ResponseEncodableMixin
 
 __all__ = ["LambLocale", "LambLocaleType"]
 
-logger = logging.getLogger(__name__)
+# Compatibility shim for the C/POSIX locale identifiers (AP-009 F.4): BCP 47
+# has no representation for them, so they map to this pinned POSIX marker tag.
+# ``en-US-posix`` is the canonical langcodes form — variant subtags keep the
+# parser's lowercased shape (langcodes restores case for script/territory
+# only), so legacy ``en_US_POSIX`` rows converge on the same tag.
+_POSIX_STEMS = ("c", "posix")
+_POSIX_TAG = "en-US-posix"
+
+
+def _apply_compat_shim(identifier: str) -> str:
+    """Prepare a locale identifier for ``langcodes`` parsing.
+
+    Strips any encoding suffix (``locale.encoding`` form, e.g.
+    ``en_US.UTF-8`` → ``en_US``), then maps the bare ``C``/``POSIX`` stems
+    (case- and separator-insensitive) to the pinned POSIX marker tag.
+
+    Args:
+        identifier: Raw locale identifier (e.g. "en_US", "C.UTF-8", "POSIX").
+
+    Returns:
+        Encoding suffix stripped; or the pinned POSIX tag for C/POSIX stems;
+        otherwise the identifier unchanged (langcodes normalizes case and
+        separators during parsing).
+    """
+    tag = identifier.split(".", 1)[0] if "." in identifier else identifier
+    stem = tag.replace("_", "-").lower()
+    if stem in _POSIX_STEMS:
+        return _POSIX_TAG
+    return tag
 
 
 # info class
-class LambLocale(ResponseEncodableMixin, babel.Locale):
-    @classmethod
-    def parse(cls, identifier, sep="_", resolve_likely_subtags=True):
-        """Parse a locale identifier trying multiple separators.
+class LambLocale(ResponseEncodableMixin):
+    """Locale value object wrapping a ``langcodes`` ``Language`` (AP-009).
 
-        Delegates to ``babel.Locale.parse`` with the given ``sep`` and every
-        separator from ``settings.LAMB_DEVICE_INFO_LOCALE_VALID_SEPS`` (the
-        union ``{sep, *LAMB_DEVICE_INFO_LOCALE_VALID_SEPS}``), returning the
-        first successful parse. If all variants fail, the FIRST caught
-        exception is re-raised.
+    Immutable: the constructor is the single deterministic parse path —
+    shim normalization plus ``langcodes`` structural parsing with
+    normalization (deprecated codes mapped: ``iw``→``he``, ``in``→``id``).
+    No CLDR coverage model: structurally valid BCP 47 tags always parse
+    (e.g. ``ru-CY``), and likely-subtag expansion is NOT applied (``zh-TW``
+    stays ``zh-TW``).
+
+    Wire form is BCP 47 with hyphens (``str()``/``.tag``/JSON); ``.posix``
+    renders the legacy underscore form (``ru_RU``).
+    """
+
+    __slots__ = ("_language",)
+
+    def __init__(self, identifier: str):
+        """Parse a locale identifier into a canonical ``langcodes`` tag.
+
+        Applies the C/POSIX compatibility shim and an encoding-suffix strip
+        (see :func:`_apply_compat_shim`), then delegates to
+        ``langcodes.Language.get`` with normalization.
 
         Args:
-            identifier: Locale string to parse (e.g. "en_US", "en-US").
-            sep: Primary separator tried alongside the configured ones.
-            resolve_likely_subtags: Passed through to ``babel.Locale.parse``.
-
-        Returns:
-            Parsed ``LambLocale`` instance.
+            identifier: Locale string to parse (e.g. "en_US", "en-US",
+                "C", "POSIX", "en_US.UTF-8").
 
         Raises:
-            ValueError: Invalid locale tag syntax (e.g. empty identifier or
-                unexpected characters) — when it is the first exception
-                caught across the separator variants.
-            babel.core.UnknownLocaleError: No CLDR data for the tag — under
-                the same first-caught rule. Since the separators are
-                iterated as a set, which of the two types escapes is
-                nondeterministic.
+            LanguageTagError: If the identifier is not a structurally valid
+                BCP 47 tag after shim application (e.g. "", "en-",
+                "zh-tw-hant"). Subclasses ``ValueError``.
+            TypeError: For non-string, non-container input (e.g. ``None``,
+                ``12345``; outside the ``str`` contract) — the shim's
+                containment check (``"." in identifier``) rejects them
+                before any string method runs; propagates unwrapped.
+            AttributeError: For container non-string input (e.g.
+                ``["en_US"]``; outside the ``str`` contract) — the
+                containment check passes, then the shim's ``.replace``
+                call fails because containers lack string methods;
+                propagates unwrapped.
         """
-        exceptions = []
-        seps = {sep, *settings.LAMB_DEVICE_INFO_LOCALE_VALID_SEPS}
-        for _sep in seps:
-            try:
-                return super().parse(identifier=identifier, sep=_sep, resolve_likely_subtags=resolve_likely_subtags)
-            except Exception as e:
-                exceptions.append(e)
-        if exceptions:
-            logger.debug(f"Can not parse Device Locale with seps: {seps} cause {exceptions[0]}")
-            raise exceptions[0]
+        self._language = Language.get(_apply_compat_shim(identifier), normalize=True)
+
+    @property
+    def language(self) -> str | None:
+        """Primary language subtag (e.g. "en"), or ``None`` for unspecified tags ("und")."""
+        return self._language.language
+
+    @property
+    def script(self) -> str | None:
+        """Script subtag (e.g. "Hant"), or ``None`` when absent."""
+        return self._language.script
+
+    @property
+    def territory(self) -> str | None:
+        """Territory subtag (e.g. "US"), or ``None`` when absent."""
+        return self._language.territory
+
+    @property
+    def variants(self) -> tuple[str, ...]:
+        """Variant subtags as a tuple (e.g. ("1901",) for "de-DE-1901")."""
+        return tuple(self._language.variants or ())
+
+    @property
+    def tag(self) -> str:
+        """Canonical BCP 47 tag with hyphens (e.g. "en-US") — the wire form."""
+        return self._language.to_tag()
+
+    @property
+    def posix(self) -> str:
+        """Legacy underscore rendering of the canonical tag (e.g. "en_US")."""
+        return self.tag.replace("-", "_")
+
+    def __str__(self) -> str:
+        """Canonical hyphen tag — the storage/JSON wire form."""
+        return self.tag
+
+    def __repr__(self) -> str:
+        """Debug representation naming the canonical tag."""
+        return f"LambLocale({self.tag!r})"
+
+    def __eq__(self, other: object) -> bool:
+        """Compare by canonical tag; ``False`` for non-``LambLocale`` objects."""
+        if not isinstance(other, LambLocale):
+            return False
+        return self.tag == other.tag
+
+    def __hash__(self) -> int:
+        """Hash by canonical tag (consistent with :meth:`__eq__`)."""
+        return hash(self.tag)
 
     def response_encode(self, request=None):
         """Serialize the locale for REST responses.
@@ -61,16 +139,17 @@ class LambLocale(ResponseEncodableMixin, babel.Locale):
                 compatibility.
 
         Returns:
-            String representation of the locale (e.g. "en_US").
+            Canonical hyphen tag string (e.g. "en-US") — the BCP 47 wire
+            form (AP-009 F.4).
         """
-        return str(self)
+        return self.tag
 
 
 # database storage suport
 class LambLocaleType(types.TypeDecorator, ScalarCoercible):
     """LambLocaleType based on sqlalchemy_utils LocaleType data field"""
 
-    impl = types.Unicode(10)
+    impl = types.Unicode()
     python_type = LambLocale
 
     def process_bind_param(self, value, dialect):
@@ -111,14 +190,14 @@ class LambLocaleType(types.TypeDecorator, ScalarCoercible):
         Raises:
             ServerError: If the stored value cannot be parsed (message
                 "Locale fields configured invalid"; __cause__ =
-                ``ValueError`` or ``babel.UnknownLocaleError``).
+                ``LanguageTagError``).
         """
         if value is None:
             return None
 
         try:
-            return LambLocale.parse(value)
-        except (ValueError, babel.UnknownLocaleError) as e:
+            return LambLocale(value)
+        except LanguageTagError as e:
             raise ServerError("Locale fields configured invalid") from e
 
     def _coerce(self, value):
@@ -134,14 +213,14 @@ class LambLocaleType(types.TypeDecorator, ScalarCoercible):
         Raises:
             InvalidParamValueError: If the value is an unknown or unsupported
                 locale (message "Unknown or unsupported locale value {value}";
-                __cause__ = ``ValueError`` or ``babel.UnknownLocaleError``).
+                __cause__ = ``LanguageTagError``).
         """
         if value is None or isinstance(value, LambLocale):
             return value
 
         try:
-            return LambLocale.parse(value)
-        except (ValueError, babel.UnknownLocaleError) as e:
+            return LambLocale(value)
+        except LanguageTagError as e:
             raise InvalidParamValueError(f"Unknown or unsupported locale value {value}") from e
 
     def process_literal_param(self, value, dialect):

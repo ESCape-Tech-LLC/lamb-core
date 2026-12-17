@@ -128,14 +128,26 @@ logger = logging.getLogger(__name__)
 
 
 class LambRequest(HttpRequest):
-    """Class used only for proper type hinting in pycharm, does not guarantee that properties will exist
-    :type lamb_db_session_map: dict[str, sqlalchemy.orm.Session | sqlalchemy.ext.asyncio.AsyncSession] | None
-    :type lamb_db_session: sqlalchemy.orm.Session | sqlalchemy.ext.asyncio.AsyncSession | None
-    :type lamb_execution_meter: lamb.execution_time.ExecutionTimeMeter | None
-    :type lamb_device_info: lamb.types.DeviceInfo | None
-    :type lamb_locale: lamb.types.LambLocale | None
-    :type xray: uuid.UUID | None
-    :type xline: uuid.UUID | None
+    """Class used only for proper type hinting in pycharm, does not guarantee that properties will exist.
+
+    Type-hinting facade for the request attributes injected by the Lamb
+    middleware chain. All attributes are initialized to ``None``; their
+    runtime presence depends on the active middleware configuration.
+
+    Attributes:
+        lamb_db_session_map: Mapping of database keys to sync/async SQLAlchemy
+            sessions (``dict[str, sqlalchemy.orm.Session |
+            sqlalchemy.ext.asyncio.AsyncSession] | None``).
+        lamb_db_session: Current sync/async SQLAlchemy session
+            (``sqlalchemy.orm.Session |
+            sqlalchemy.ext.asyncio.AsyncSession | None``).
+        lamb_execution_meter: Execution time meter
+            (``lamb.execution_time.ExecutionTimeMeter | None``).
+        lamb_device_info: Parsed device info (``lamb.types.DeviceInfo | None``).
+        lamb_locale: Resolved request locale
+            (``lamb.types.locale_type.LambLocale | None``).
+        xray: Distributed tracing identifier (``uuid.UUID | None``).
+        xline: Distributed tracing line identifier (``uuid.UUID | None``).
     """
 
     def __init__(self):
@@ -151,13 +163,27 @@ class LambRequest(HttpRequest):
 
 # parsing
 def parse_body_as_json(request: HttpRequest) -> dict | list:
-    """Parse request object to dictionary as JSON
+    """Parse the request body as JSON into a dictionary or list.
 
-    :param request: Request object
+    Args:
+        request: Django ``HttpRequest`` whose ``body`` attribute holds the
+            raw payload.
 
-    :return:  Body parsed as JSON object
+    Returns:
+        The parsed JSON body as a ``dict`` or ``list``.
 
-    :raises InvalidBodyStructureError: In case of parsing failed or parsed object is not dictionary
+    Raises:
+        RequestBodyTooBigError: When accessing ``request.body`` exceeds the
+            server upload limit; wraps the original ``RequestDataTooBig`` in
+            ``__cause__``.
+        ServerError: When accessing ``request.body`` fails for any other
+            reason (reason "Invalid request object"); the original exception
+            is preserved in ``__cause__``.
+        InvalidBodyStructureError: When the parsed JSON is neither a dict
+            nor a list (reason "JSON body of request should be represented
+            in a form of dictionary/array"), or when body parsing fails
+            (reason "Could not parse body as JSON object", with the original
+            ``ValueError`` from ``json.loads`` preserved in ``__cause__``).
     """
     try:
         body = request.body
@@ -198,6 +224,8 @@ class _PaginationParams:
 
 
 class PaginationResult(TypedDict):
+    """Typed dictionary shape of the pagination utilities' result."""
+
     total_count: int | None
     offset: int
     limit: int
@@ -279,6 +307,42 @@ async def a_response_paginated[PV: (list, Query, ModelQuerySet, Select)](
     count_expr: Callable[[PV], Awaitable[int]] | None = None,
     db_as_rows: bool = False,
 ) -> PaginationResult:
+    """Paginate an async collection and build the pagination result dictionary.
+
+    Async counterpart of :func:`response_paginated` for ``Select`` collections
+    and plain lists. Limit/offset/total-omit parameters are resolved from
+    ``params`` through the private ``_response_pagination_params`` helper.
+
+    Args:
+        collection: ``Select`` query or list to paginate.
+        params: Dictionary with pagination parameter keys (limit/offset/
+            total-omit); when omitted, parameter extraction raises.
+        db_session: Async SQLAlchemy session, required for ``Select``
+            collections whenever the total count is computed.
+        count_expr: Optional async callable computing the total count for a
+            ``Select`` collection; defaults to ``func.count()`` over a
+            de-ordered subquery of the collection.
+        db_as_rows: Fetch result rows instead of scalars (``execute`` instead
+            of ``scalars``) for ``Select`` collections.
+
+    Returns:
+        Dictionary with the settings-driven total/offset/limit/items keys.
+
+    Raises:
+        ProgrammingError: Raised bare when no params are provided (delegated
+            to ``_response_pagination_params``, reason logged as "Either
+            request or params should be provided"), or when a ``Select``
+            collection requires the total count but ``db_session`` is None
+            (reason logged as "db_session cannot be None for Select
+            pagination").
+        InvalidParamValueError: Delegated from ``_response_pagination_params``
+            for invalid offset (< 0) or limit (< -1, or above
+            ``LAMB_PAGINATION_LIMIT_MAX``) values; ``error_details`` carries
+            the offending settings key.
+        NotImplementedError: Raised bare when the collection is neither a
+            ``Select`` nor a ``list``.
+    """
+
     # prepare
     _p = _response_pagination_params(params=params)
     offset = _p.offset
@@ -350,16 +414,32 @@ def response_paginated[PV: (list, Query, ModelQuerySet, Select)](
     params: dict | None = None,
     add_extended_query: bool = False,
 ) -> PaginationResult:
-    """Pagination utility
+    """Pagination utility.
 
     Will search for limit/offset params in `request.GET` object and apply it to data, returning
     dictionary that includes info about real offset, limit, total_count, items.
 
-    :param data: Instance of list or query to be paginated
-    :param request: Http request (deprecated version)
-    :param params: Dictionary with params of pagination
-    :param add_extended_query: Flag to add to result extended version of data slice
-        (including one more item from begin and and of slice)
+    Args:
+        data: Instance of list or query to be paginated.
+        request: Http request (deprecated version); ``request.GET`` is used
+            when ``params`` is not provided.
+        params: Dictionary with params of pagination.
+        add_extended_query: Flag to add to result extended version of data slice
+            (including one more item from begin and and of slice).
+
+    Returns:
+        Dictionary with the settings-driven offset/limit/total/items keys
+        (plus the extended-slice keys when ``add_extended_query`` is set for
+        ``Query`` data).
+
+    Raises:
+        InvalidParamValueError: Raised directly for invalid offset (< 0),
+            invalid limit (< -1), or a limit exceeding
+            ``LAMB_PAGINATION_LIMIT_MAX``; ``error_details`` carries the
+            offending settings key. Limit/offset/total-omit extraction
+            delegates to ``dpath_value`` with explicit ``default`` values,
+            so missing keys or conversion failures fall back to defaults
+            instead of raising.
     """
     # extract params
     from lamb.utils.transformers import transform_boolean
@@ -581,16 +661,34 @@ def response_sorted[SV: (Query, Select)](
     default_sorting: str | None = None,
     **kwargs,
 ) -> SV:
-    """Apply order by sortings to sqlalchemy query instance from params dictionary
+    """Apply order-by sortings to a sqlalchemy query instance from a params dictionary.
 
-    :param query: SQLAlchemy query instance to be sorted
-    :param model_class: Model class for columns introspection
-    :param params: Dictionary that contains params of sorting
-    :param default_sorting: Default sorting descriptors
-    :param final_sorting: Final step sorting - if provided in kwargs it would be parsed as descriptor and applied
-        to query. By default final step of sorting - is to sort via primary key of model class.
-    :param start_sorting: Initial sorting step - if provided in kwargs it would be parsed as descriptor and applied
-        to query before all other descriptors.
+    Sorting descriptors are taken from the params dictionary
+    (``LAMB_SORTING_KEY``) and from the optional ``start_sorting``/
+    ``final_sorting`` kwargs; when no client descriptors are provided,
+    ordering falls back to the primary key.
+
+    Args:
+        query: SQLAlchemy query instance to be sorted.
+        model_class: Model class for columns introspection.
+        params: Dictionary that contains params of sorting.
+        default_sorting: Default sorting descriptors.
+        **kwargs: Optional ``start_sorting`` (applied before all other
+            descriptors) and ``final_sorting`` (final step; defaults to
+            ordering by the primary key of the model class) descriptors.
+
+    Returns:
+        The query instance with the resolved order-by applied.
+
+    Raises:
+        ServerError: Raised bare when ``params`` is not a dict,
+            ``model_class`` is not a ``DeclarativeMeta``, or ``query`` is
+            neither ``Query`` nor ``Select`` (each with a dedicated
+            "Improperly configured ..." message).
+        InvalidParamValueError: Delegated from the private descriptor parsers
+            for a malformed sorting descriptor or an unknown
+            sorting field/direction (``error_details`` carries the key path,
+            descriptor, and field/direction).
     """
     # check params
     if not isinstance(params, dict):
@@ -652,6 +750,33 @@ def response_filtered[SV: (Query, Select)](
     request: LambRequest | None = None,
     params: dict | None = None,
 ) -> SV:
+    """Apply filter instances to a query based on request params.
+
+    Args:
+        query: SQLAlchemy query instance to be filtered.
+        filters: List of ``Filter`` instances applied in order.
+        request: Http request; ``request.GET`` is used when ``params`` is
+            not provided.
+        params: Dictionary with filtering params.
+
+    Returns:
+        The query instance with all filters applied.
+
+    Raises:
+        ServerError: Raised bare when ``query`` is neither ``Query`` nor
+            ``Select``, or when an item of ``filters`` is not a ``Filter``
+            instance (each with a dedicated "Improperly configured ..."
+            message).
+        InvalidParamValueError: Propagated unwrapped from
+            ``Filter.apply_to_query`` implementations (e.g. multi-valued
+            range comparisons in ``FieldValueFilter``).
+        InvalidParamTypeError: Propagated unwrapped from ``Filter`` param
+            extraction/conversion (``get_param_value`` wraps conversion
+            failures ``from e``).
+        InvalidBodyStructureError: Propagated unwrapped from JSON filter
+            descriptor parsing (``JsonDataFilter``).
+    """
+
     # TODO: fix typing for filters
     # TODO: auto discover request params if not provided
     # import lamb.utils.filters
@@ -718,21 +843,70 @@ def _get_encoding_for_header(request: HttpRequest, header: str) -> str:
 
 
 def get_request_body_encoding(request: HttpRequest) -> str:
-    """Extract request body encoding operating over Content-Type HTTP header"""
+    """Extract request body encoding operating over Content-Type HTTP header.
+
+    Args:
+        request: Django ``HttpRequest`` whose ``CONTENT_TYPE`` header is
+            inspected (defaults to ``application/json`` when absent).
+
+    Returns:
+        The resolved content encoding string.
+
+    Raises:
+        InvalidParamTypeError: Propagated unwrapped from the private
+            ``_get_encoding_for_header`` (raised bare there) when ``request``
+            is not an ``HttpRequest``, the header name is not a ``str``, or
+            the header value is not a ``str``.
+    """
     return _get_encoding_for_header(request, "CONTENT_TYPE")
 
 
 def get_request_accept_encoding(request: HttpRequest) -> str:
-    """Extract request accept encoding operating over Http-Accept HTTP header"""
+    """Extract request accept encoding operating over Http-Accept HTTP header.
+
+    Args:
+        request: Django ``HttpRequest`` whose ``HTTP_ACCEPT`` header is
+            inspected (defaults to ``application/json`` when absent).
+
+    Returns:
+        The resolved content encoding string.
+
+    Raises:
+        InvalidParamTypeError: Propagated unwrapped from the private
+            ``_get_encoding_for_header`` (raised bare there) when ``request``
+            is not an ``HttpRequest``, the header name is not a ``str``, or
+            the header value is not a ``str``.
+    """
     return _get_encoding_for_header(request, "HTTP_ACCEPT")
 
 
 def get_current_request() -> LambRequest | None:
+    """Return the request bound to the current context by the middleware chain.
+
+    Delegates to ``LambGRequestMiddleware.get_request``, which reads the
+    request context variable (default ``None``); no exceptions are raised.
+
+    Returns:
+        The current request, or ``None`` when no request is attached.
+    """
     return LambGRequestMiddleware.get_request(None)
 
 
 # datetime
 def datetime_end(value: date | datetime) -> datetime:
+    """Normalize a date/datetime to the end of its day (23:59:59.999999).
+
+    Args:
+        value: Date or datetime to normalize (its tzinfo is preserved).
+
+    Returns:
+        A ``datetime`` set to 23:59:59.999999 of the input's day.
+
+    Raises:
+        InvalidParamTypeError: Raised bare when ``value`` is neither a
+            ``date`` nor a ``datetime`` (reason "Invalid data type for
+            date/datetime convert").
+    """
     if not isinstance(value, (date | datetime)):
         raise InvalidParamTypeError("Invalid data type for date/datetime convert")
 
@@ -749,6 +923,19 @@ def datetime_end(value: date | datetime) -> datetime:
 
 
 def datetime_begin(value: date | datetime) -> datetime:
+    """Normalize a date/datetime to the beginning of its day (00:00:00).
+
+    Args:
+        value: Date or datetime to normalize (its tzinfo is preserved).
+
+    Returns:
+        A ``datetime`` set to 00:00:00 of the input's day.
+
+    Raises:
+        InvalidParamTypeError: Raised bare when ``value`` is neither a
+            ``date`` nor a ``datetime`` (reason "Invalid data type for
+            date/datetime convert").
+    """
     if not isinstance(value, (date | datetime)):
         raise InvalidParamTypeError("Invalid data type for date/datetime convert")
 
@@ -768,6 +955,35 @@ def datetime_begin(value: date | datetime) -> datetime:
 
 
 def get_settings_value(*names, req_type: Callable | None = None, allow_none: bool = True, **kwargs):
+    """Resolve the first existing setting value from a list of candidate names.
+
+    Supports deprecated-name fallback: when multiple names are given, the
+    first is the target and the rest are treated as deprecated aliases —
+    each successful non-target lookup emits a ``DeprecationWarning``.
+
+    Args:
+        *names: Setting name(s) to look up, in priority order.
+        req_type: Optional callable applied to the resolved value via
+            ``dpath_value``.
+        allow_none: Whether ``None`` values are acceptable (forwarded to
+            ``dpath_value``).
+        **kwargs: Extra keyword arguments forwarded to ``dpath_value``
+            (e.g. ``default``).
+
+    Returns:
+        The resolved setting value, converted when ``req_type`` is provided.
+
+    Raises:
+        InvalidParamValueError: Raised bare when no setting name is provided
+            (reason "At least one setting name required").
+        ImproperlyConfiguredError: Raised when no candidate name resolves —
+            bare after all names are exhausted, or wrapped ``from e`` when
+            ``dpath_value`` failed with an exception outside the tolerated
+            ``ImportError``/``AttributeError``/
+            ``InvalidBodyStructureError`` set (e.g. ``InvalidParamTypeError``
+            on ``req_type`` conversion); the original exception is preserved
+            in ``__cause__``.
+    """
     if len(names) == 0:
         raise InvalidParamValueError("At least one setting name required")
     elif len(names) == 1:
@@ -810,7 +1026,27 @@ def get_settings_value(*names, req_type: Callable | None = None, allow_none: boo
 
 
 def inject_app_defaults(application: str):
-    """Inject an application's default settings"""
+    """Inject an application's default settings into the Django settings chain.
+
+    Imports ``<application>.settings`` and copies every uppercase attribute
+    into ``django.conf.global_settings`` (and into the active settings when
+    not already present), then re-adapts the dpath dict implementation.
+    Missing settings modules are silently skipped (``ImportError`` is
+    swallowed).
+
+    Args:
+        application: Application package name whose ``settings`` module
+            provides the defaults.
+
+    Returns:
+        None.
+
+    Raises:
+        ImproperlyConfiguredError: Propagated unwrapped from
+            ``adapt_dict_impl`` when ``LAMB_DPATH_DICT_ENGINE`` holds an
+            unknown engine value (raised bare, outside the ``ImportError``
+            guard).
+    """
     try:
         __import__(f"{application}.settings")
         import sys
@@ -839,8 +1075,16 @@ def inject_app_defaults(application: str):
 
 
 def inject_date_format():
-    """
-    Patching date response format to respect glibc usage on platform
+    """Patch the response date format to respect glibc usage on the platform.
+
+    ``platform.libc_ver()`` detects glibc, whose ``strftime`` does not honor
+    the ``%Y`` zero-padding behavior other libcs have; when glibc is
+    detected, ``LAMB_RESPONSE_DATE_FORMAT`` is rewritten from ``%Y`` to
+    ``%4Y`` and a warning is logged. Using ``libc_ver()`` keys the patch off
+    the C library actually in use rather than the OS as a proxy.
+
+    Returns:
+        None.
     """
     # using libc_ver() means you are not using the OS as a proxy for which libc
     # library Python is using. And so your code will work on any OS, regardless
@@ -857,11 +1101,32 @@ def check_device_info_versions_above(
     default: bool,
     skip_options: bool = True,
 ) -> bool:
-    """Application versions check function
+    """Application versions check function.
 
-    If request/device_info object have info about platform and app build will check compatibility of versions:
-    - `default` value used in case of device_info version missing
-    - for matched platforms compare app_build field and returns True/False depends on result
+    If request/device_info object has info about platform and app build, it
+    checks compatibility of versions: for matched platforms the ``app_build``
+    field is compared and True/False is returned depending on the result.
+
+    Args:
+        source: ``HttpRequest`` instance (its ``lamb_device_info`` attribute
+            is used) or a ``DeviceInfo`` object.
+        versions: List of ``(platform, min_app_build)`` tuples defining the
+            compatibility floor per platform.
+        default: Value used when device_info, platform, or app_build is
+            missing.
+        skip_options: When True (default), OPTIONS requests short-circuit
+            to True.
+
+    Returns:
+        True when every matched platform satisfies its version floor;
+        ``default`` when the required device_info data is missing; False
+        when a matched platform's build is below the floor.
+
+    Raises:
+        ServerError: Raised bare when ``source`` is neither an ``HttpRequest``
+            nor a ``DeviceInfo`` object (reason "Invalid object received for
+            version checking"). Per-entry errors inside the versions loop
+            are logged and skipped, never raised.
     """
 
     from lamb.types.device_info_type import DeviceInfo
@@ -900,6 +1165,16 @@ def check_device_info_versions_above(
 
 
 def humanize_bytes(num, suffix="b"):
+    """Format a byte count into a human-readable string with binary units.
+
+    Args:
+        num: Byte count to format.
+        suffix: Unit suffix appended to the result (default "b").
+
+    Returns:
+        String such as "1.5M" — the value scaled by successive 1024x steps
+        (K, M, G, T, P, E, Z, Y).
+    """
     for unit in ("", "K", "M", "G", "T", "P", "E", "Z"):
         if abs(num) < 1024.0:
             return f"{num:3.1f}{unit}{suffix}"
@@ -919,6 +1194,18 @@ BANK_CARDS_REGEX_MAPPING = {
 
 
 def bank_card_type_parse(masked_pan: str) -> str | None:
+    """Detect the bank card type from a masked PAN string.
+
+    Strips masking characters, pads the card number from the last unknown
+    symbol, and matches the result against the known card regex mapping.
+
+    Args:
+        masked_pan: Masked card number (e.g. "411111******1111").
+
+    Returns:
+        The card type name (e.g. "VISA", "MASTER CARD") or None when no
+        pattern matches.
+    """
     # replace masking symbols
     _pan = masked_pan
     _pan = _pan.replace("-", "")
@@ -946,6 +1233,20 @@ _timed_lru_cache_functions: dict[Callable, Callable] = {}
 
 
 def timed_lru_cache(**timedelta_kwargs):
+    """Decorator factory adding a TTL-based cache refresh on top of ``lru_cache``.
+
+    The wrapped function is cached without a size limit; the cache is cleared
+    on the first call at or after ``next_update`` (initially now plus the
+    timedelta), after which the refresh window is recalculated.
+
+    Args:
+        **timedelta_kwargs: Keyword arguments forwarded to
+            ``datetime.timedelta`` defining the cache lifetime (e.g. hours=1).
+
+    Returns:
+        Decorator wrapping the target function in a TTL-cleared ``lru_cache``.
+    """
+
     def _wrapper(func):
         update_delta = timedelta(**timedelta_kwargs)
         next_update = datetime.now(tz=TZ_UTC) + update_delta
@@ -973,6 +1274,11 @@ def timed_lru_cache(**timedelta_kwargs):
 
 
 def timed_lru_cache_clear():
+    """Clear the caches of all functions wrapped by ``timed_lru_cache``.
+
+    Returns:
+        None; logs a warning listing each cleared function.
+    """
     for _func, wrapped_func in _timed_lru_cache_functions.items():
         wrapped_func.cache_clear()
         logger.warning(f"time_lru_cache cleared for: {_func} -> {wrapped_func}")
@@ -981,6 +1287,8 @@ def timed_lru_cache_clear():
 # async downloads
 @enum.unique
 class AsyncFallStrategy(enum.StrEnum):
+    """Fallback strategy for errors raised while downloading resources."""
+
     RAISING = "RAISING"
     NONE = "NONE"
     EXCEPTION = "EXCEPTION"
@@ -1033,6 +1341,32 @@ def async_request_urls(
     headers: dict[str, Any] | None = None,
     fall_strategy: AsyncFallStrategy = AsyncFallStrategy.RAISING,
 ) -> list[requests.Response | Exception | None]:
+    """Download multiple URLs concurrently and return raw responses or errors.
+
+    Each URL is fetched in its own task via ``_async_request_url``; error
+    handling follows ``fall_strategy`` (RAISING re-raises, NONE swallows,
+    EXCEPTION collects the error instance into the result list).
+
+    Args:
+        urls: List of URLs to download (``None`` entries are tolerated and
+            forwarded to the downloader).
+        timeout: Per-request timeout in seconds (default 30).
+        headers: Optional headers sent with every request.
+        fall_strategy: ``AsyncFallStrategy`` controlling error handling.
+
+    Returns:
+        List of ``requests.Response``, exception instances, or None per URL,
+        in the same order as ``urls``.
+
+    Raises:
+        ExternalServiceError: Raised inside ``_async_request_url`` for a
+            non-200 response status; NOT subject to ``fall_strategy`` — it
+            propagates out of ``asyncio.gather`` unwrapped.
+        requests.RequestException: Re-raised unwrapped when ``fall_strategy``
+            is RAISING (delegated through ``_handle_async_fall``'s bare
+            ``raise e``); with NONE/EXCEPTION strategies the error is
+            returned in the result list instead.
+    """
     loop = asyncio.new_event_loop()
     try:
         asyncio.set_event_loop(loop)
@@ -1050,6 +1384,29 @@ def async_download_resources(
     headers: dict[str, Any] | None = None,
     fall_strategy: AsyncFallStrategy = AsyncFallStrategy.RAISING,
 ) -> list[bytes | None]:
+    """Download multiple URLs concurrently and return their raw content bytes.
+
+    Delegates to :func:`async_request_urls`, unwrapping each successful
+    response into ``response.content``; error instances are passed through
+    unchanged when the strategy collects them.
+
+    Args:
+        urls: List of URLs to download.
+        timeout: Per-request timeout in seconds (default 30).
+        headers: Optional headers sent with every request.
+        fall_strategy: ``AsyncFallStrategy`` controlling error handling.
+
+    Returns:
+        List of response content bytes (or None/error instances per URL),
+        in the same order as ``urls``.
+
+    Raises:
+        ExternalServiceError: Propagated unwrapped from the delegated
+            ``async_request_urls`` for a non-200 response status (bypasses
+            ``fall_strategy``).
+        requests.RequestException: Re-raised unwrapped under the RAISING
+            strategy (delegated propagation chain).
+    """
     result = async_request_urls(urls=urls, timeout=timeout, headers=headers, fall_strategy=fall_strategy)
     result = [res.content if isinstance(res, requests.Response) else res for res in result]
     return result
@@ -1061,6 +1418,31 @@ def async_download_images(
     headers: dict[str, Any] | None = None,
     fall_strategy: AsyncFallStrategy = AsyncFallStrategy.RAISING,
 ) -> list[PILImage.Image | None]:
+    """Download multiple URLs concurrently and open each payload as a PIL image.
+
+    Delegates to :func:`async_download_resources`; every decoded payload is
+    opened via ``PILImage.open`` over an in-memory buffer.
+
+    Args:
+        urls: List of URLs to download.
+        timeout: Per-request timeout in seconds (default 30).
+        headers: Optional headers sent with every request.
+        fall_strategy: ``AsyncFallStrategy`` controlling error handling.
+
+    Returns:
+        List of opened ``PILImage.Image`` objects (or None/error instances
+        per URL), in the same order as ``urls``.
+
+    Raises:
+        ExternalServiceError: Propagated unwrapped from the delegated
+            download chain for a non-200 response status (bypasses
+            ``fall_strategy``).
+        requests.RequestException: Re-raised unwrapped under the RAISING
+            strategy (delegated propagation chain).
+        UnidentifiedImageError: Errors raised while opening a payload go
+            through ``_handle_async_fall`` — re-raised unwrapped under
+            RAISING, collected under EXCEPTION, swallowed under NONE.
+    """
     result = async_download_resources(urls=urls, timeout=timeout, headers=headers, fall_strategy=fall_strategy)
     buffer = []
     for res in result:
@@ -1075,6 +1457,15 @@ def async_download_images(
 
 
 def str_coercible(cls):
+    """Class decorator wiring ``__str__`` to the class's ``__unicode__`` method.
+
+    Args:
+        cls: Class defining ``__unicode__`` to back its string rendering.
+
+    Returns:
+        The same class with ``__str__`` assigned from ``__unicode__``.
+    """
+
     def __str__(self):
         return self.__unicode__()
 
@@ -1083,16 +1474,21 @@ def str_coercible(cls):
 
 
 def get_columns(mixed):
-    """
-    Return a collection of all Column objects for given SQLAlchemy
-    object.
+    """Return a collection of all Column objects for given SQLAlchemy object.
 
     The type of the collection depends on the type of the object to return the
     columns from.
 
-    :param mixed:
-        SA Table object, SA Mapper, SA declarative class, SA declarative class
-        instance or an alias of any of these objects
+    Args:
+        mixed: SA Table object, SA Mapper, SA declarative class, SA
+            declarative class instance or an alias of any of these objects.
+
+    Returns:
+        Collection of ``Column`` objects for the given SQLAlchemy object.
+
+    Raises:
+        NoInspectionAvailable: Propagated unwrapped from ``sqlalchemy.inspect``
+            when the object type cannot be inspected.
     """
     if isinstance(mixed, sqlalchemy.sql.selectable.Selectable):
         try:
@@ -1115,18 +1511,35 @@ def get_columns(mixed):
 
 
 def get_primary_keys(mixed):
-    """
-    Return an OrderedDict of all primary keys for given Table object,
-    declarative class or declarative class instance.
+    """Return an OrderedDict of all primary keys for given SQLAlchemy object.
 
-    :param mixed:
-        SA Table object, SA declarative class or SA declarative class instance
+    Args:
+        mixed: SA Table object, SA declarative class or SA declarative class
+            instance.
+
+    Returns:
+        OrderedDict of primary key name to ``Column`` mappings.
+
+    Raises:
+        NoInspectionAvailable: Propagated unwrapped from ``sqlalchemy.inspect``
+            (via ``get_columns``) when the object type cannot be inspected.
     """
     return OrderedDict(((key, column) for key, column in get_columns(mixed).items() if column.primary_key))
 
 
 # image utils
 def image_convert_to_rgb(image: PILImage.Image) -> PILImage.Image:
+    """Convert an image to RGB mode, compositing transparency onto white.
+
+    RGBA images are pasted onto a white RGB background using their alpha
+    channel as the mask; other modes are converted directly.
+
+    Args:
+        image: PIL image to convert.
+
+    Returns:
+        The image in RGB mode.
+    """
     if image.mode == "RGBA":
         image.load()
         background = PILImage.new("RGB", image.size, (255, 255, 255))
@@ -1137,6 +1550,15 @@ def image_convert_to_rgb(image: PILImage.Image) -> PILImage.Image:
 
 
 def file_is_svg(file: str | BinaryIO) -> bool:
+    """Detect whether an SVG file (path or binary stream) is an SVG document.
+
+    Args:
+        file: Path or binary file object to parse.
+
+    Returns:
+        True when the root element is ``svg``; parse errors yield False
+        instead of raising.
+    """
     try:
         tag = next(cElementTree.iterparse(file, ("start",)))[1].tag
     except cElementTree.ParseError:
@@ -1146,6 +1568,23 @@ def file_is_svg(file: str | BinaryIO) -> bool:
 
 
 def image_decode_base64(b64image: str, verify: bool = False) -> PILImage:
+    """Decode a base64 string into a PIL image.
+
+    Args:
+        b64image: Base64-encoded image payload.
+        verify: When True, verifies the image data before opening (the image
+            is re-opened afterwards because verification consumes the buffer).
+
+    Returns:
+        Opened ``PILImage.Image`` instance.
+
+    Raises:
+        binascii.Error: Propagated unwrapped from ``base64.b64decode`` on an
+            invalid base64 payload (subclass of ``ValueError``).
+        UnidentifiedImageError: Propagated unwrapped from ``PILImage.open``
+            (and from ``verify``) when the decoded bytes are not a valid
+            image.
+    """
     img_bytes = base64.b64decode(b64image)
 
     buffer = io.BytesIO(img_bytes)
@@ -1157,6 +1596,25 @@ def image_decode_base64(b64image: str, verify: bool = False) -> PILImage:
 
 
 def get_file_mime_type(src_file: str | bytes | UploadedFile) -> str:
+    """Detect the MIME type of a file given as path, bytes, or upload.
+
+    Args:
+        src_file: Source file — a filesystem path, raw bytes, or a Django
+            ``UploadedFile`` (read in chunks via a temporary file).
+
+    Returns:
+        Lowercase MIME type string (e.g. "image/png").
+
+    Raises:
+        ServerError: Raised bare for unsupported source object types (reason
+            "Could not determine mime-type cause of invalid object").
+        InvalidParamTypeError: Raised when MIME-type detection fails for any
+            other reason (reason "Could not detect mime-type of uploaded
+            file"); the original exception is preserved in ``__cause__``.
+        ApiError: Re-raised unwrapped — the explicit ``except ApiError:
+            raise`` clause passes any ApiError raised inside the body
+            through without wrapping.
+    """
     import magic
 
     try:
@@ -1198,4 +1656,9 @@ TZ_UTC = UTC
 
 
 def tz_now() -> datetime:
+    """Return the current local time converted to UTC.
+
+    Returns:
+        Timezone-aware current ``datetime`` in UTC.
+    """
     return d_timezone.now().astimezone(TZ_UTC)
