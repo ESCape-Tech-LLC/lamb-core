@@ -5,7 +5,6 @@ permissions:
   - action: edit
     resource: "*"
     effect: ask
-
   - action: edit
     resource: "AGENTS.md"
     effect: allow
@@ -18,16 +17,21 @@ permissions:
   - action: edit
     resource: ".opencode/AGENT_TEMPLATE.md"
     effect: allow
-
   - action: edit
     resource: ".opencode/agents/**"
     effect: allow
   - action: edit
     resource: ".opencode/skills/**"
     effect: allow
-
   - action: edit
     resource: "tmp_docs/agents-maintainer/*.md"
+    effect: allow
+    
+  - action: webfetch
+    resource: "*"
+    effect: allow
+  - action: websearch
+    resource: "*"
     effect: allow
 
   - action: subagent

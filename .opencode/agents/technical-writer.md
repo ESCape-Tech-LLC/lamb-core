@@ -42,6 +42,7 @@ Follow `AGENTS.md` strictly.
 
 **A.2. Standards Rules:**
 - `🔴 DOC-101`: MUST always follow `docs/WRITER-GUIDE.md` for quality standards, core values, and documentation conventions
+- `🔴 DOC-102`: When a breaking change is introduced (MINOR-release breaking-acceptance convention), MUST create or update the matching migration guide `docs/guides/migration-v{X.Y}.md` in the same effort — numbered blocks, one per change area, per the canonical example `docs/guides/migration-v3.8.md`; MUST link the guide from the `README.md` Guides section
 
 **A.3. Changelog Rules:**
 - `🔴 DOC-201`: MUST edit `## [Unreleased]` only; never touch released sections (below `---`)
