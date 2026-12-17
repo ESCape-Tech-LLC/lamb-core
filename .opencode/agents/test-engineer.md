@@ -140,7 +140,7 @@ Follow `AGENTS.md` strictly.
 ### D.2. Sanctioned Commands
 
 Run from the repo root (project-config provenance, `architecture/overview.md` §A.5).
-Exact forms only — unlisted forms prompt the stakeholder (root baseline) or are
+Exact forms only — unlisted forms prompt the stakeholder or are
 denied; never invent variants (`TEST-202`).
 
 | Purpose | Command | Example |
@@ -152,7 +152,7 @@ denied; never invent variants (`TEST-202`).
 | Test infra lifecycle | `./scripts/*`, `docker compose -f docker-compose.test.yml *` | `TEST-101` |
 
 **Never:** `lamb/**` lint or `--fix` (cross-scope → prompt; report instead);
-bare `uv run ruff check` without a path (whole-repo → developer scope);
+bare `uv run ruff check` without a path (whole-repo → outside folder-scoped model; prompt stakeholder);
 invented flag combinations.
 
 > Portability: when adopting this role file in a satellite project, adapt the

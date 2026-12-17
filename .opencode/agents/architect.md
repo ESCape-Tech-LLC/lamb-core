@@ -113,7 +113,7 @@ Major architectural proposals MAY include breaking changes to public APIs. Such 
 
 - `uv run pytest --collect-only *` — test inventory for proposals; the only
   shell tooling of this role. Lint/test execution is outside the architect role;
-  any other invocation prompts the stakeholder (root baseline).
+  any other invocation prompts the stakeholder.
 
 ## E. Temporary Files
 
